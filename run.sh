@@ -5,16 +5,19 @@ python="${PYTHON_BIN:-python3}"
 pipeline="$root/circuit_processing/scripts/fixed_roi_pipeline.py"
 start="${IMAGE_START:-1}"
 count="${IMAGE_COUNT:-850}"
+threshold="${ROI_THRESHOLD:-85}"
 run="${RUN_DIR:-$root/circuit_processing/results/run_$(date +%Y%m%d_%H%M%S)}"
 
 prepare() {
     : "${ROI_RUN:?Set ROI_RUN to the completed ROI statistics directory}"
+    [[ "$threshold" =~ ^([1-9]|[1-9][0-9]|100)$ ]] || { echo 'ROI_THRESHOLD must be an integer in 1..100' >&2; exit 1; }
     local source="${IMAGE_DIR:-$HOME/datasets/PASCAL-S/datasets/imgs/pascal}"
     test ! -e "$run" || { echo "Use a new RUN_DIR for prepare: $run" >&2; exit 1; }
+    "$python" "$pipeline" roi-info --roi-run "$ROI_RUN" --threshold "$threshold"
     mkdir -p "$run"
     "$python" "$pipeline" images --source "$source" --start "$start" --count "$count" --output "$run/input_320"
-    "$python" "$pipeline" freeze --roi-run "$ROI_RUN" --baseline original --output "$run/original/frozen.json"
-    "$python" "$pipeline" freeze --roi-run "$ROI_RUN" --baseline changed \
+    "$python" "$pipeline" freeze --roi-run "$ROI_RUN" --threshold "$threshold" --baseline original --output "$run/original/frozen.json"
+    "$python" "$pipeline" freeze --roi-run "$ROI_RUN" --threshold "$threshold" --baseline changed \
         --reference "$run/original/frozen.json" --output "$run/changed/frozen.json"
     for family in original changed; do
         "$python" "$root/circuit_processing/hardware/scripts/generate_rtl.py" \
@@ -58,5 +61,6 @@ case "${1:-help}" in
         echo 'Usage: bash run.sh [setup|prepare|verify-original|verify-changed|dc-original|dc-changed|all]'
         echo 'prepare/all require ROI_RUN; later stages require RUN_DIR.'
         echo 'IMAGE_START=1 IMAGE_COUNT=850; verification uses a new output folder each time.'
+        echo 'ROI_THRESHOLD=85 by default; use ROI_THRESHOLD=90 for the two-pass RC 90% rectangle.'
         ;;
 esac

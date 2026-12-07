@@ -73,7 +73,44 @@ python roi_selection/union_frequency_rectangles.py \
   --output "$ROI_RUN"
 ```
 
-已有完整二值掩膜时可直接用 `--mask-dir "$DATA_DIR/pred_masks"` 作为统计输入。`ROI_RUN` 必须是新目录。电路流程读取其中 85% 联合高频点的外接矩形。
+已有完整二值掩膜时可直接用 `--mask-dir "$DATA_DIR/pred_masks"` 作为统计输入。`ROI_RUN` 必须是新目录。电路流程默认读取其中85%联合高频点的外接矩形，可用 `ROI_THRESHOLD`选择其他频率。
+
+### 2.1 使用两次RC的90%结果重跑电路
+
+两次RC的850张统计已完成时，直接使用原实验结果目录，不需要重新做区域检测。`ROI_RUN`应指向 `dual_rc_850/`，而非其中的 `fixed_region_visualization/`。
+
+在工程根目录执行：
+
+```bash
+source .venv/bin/activate
+export ROI_RUN="$PWD/roi_selection/results/dual_rc_850"
+export ROI_THRESHOLD=90
+export IMAGE_DIR="$HOME/datasets/PASCAL-S/datasets/imgs/pascal"
+export IMAGE_START=1
+export IMAGE_COUNT=850
+export RUN_DIR="$PWD/circuit_processing/results/dual_rc90_$(date +%Y%m%d_%H%M%S)"
+
+bash run.sh prepare
+bash run.sh verify-original
+bash run.sh verify-changed
+```
+
+已有编译好的 `circuit_processing/build/fixed_roi_verify` 时可直接运行；首次运行电路部分需先按第1节完成 `bash run.sh setup`。两套基准会按新ROI重新选择配置并生成RTL，不能复用旧的冻结文件。`RUN_DIR`必须使用新目录。
+
+`prepare`开始时先核对ROI来源、90%计数及坐标，再进行缩放和配置生成。程序自动识别 `dual_rc` 方法，从原始整数计数重算90%外接矩形，并验证其与 `rectangles.json` 一致。850张的90%对应至少765张。冻结配置中的 `roi_source`保存方法、阈值、图像数、坐标、两种面积及来源摘要，两套基准必须使用相同ROI来源。
+
+**本次使用红色外接矩形，而非蓝色不规则掩码。**当前结果为320×320网格上的 `[129,140,188,199)`，即59×59，共3481像素，占3.3994%。这些坐标仅说明本次结果，程序实际读取统计文件，不硬编码此框。ROI质量评价覆盖整个矩形。DCT/DWT仍按现有规则，仅在完整计算块落入矩形时触发。
+
+验证完成后，按第5节配置已有DC环境，再运行：
+
+```bash
+bash run.sh dc-original
+bash run.sh dc-changed
+```
+
+若编译和DC环境均已准备好，也可在设置上述变量后，使用 `bash run.sh all`一次完成准备、两套基准验证与面积综合；它用于从新 `RUN_DIR`开始，不能在已经完成 `prepare`的同一目录上再次运行。
+
+图片和PSNR结果位于 `$RUN_DIR/original/verify_*/`、`$RUN_DIR/changed/verify_*/`；每组含 `psnr_results.xlsx`、`images.csv`、`summary.json`和对比图。DC会打印独立的 `Results`目录及 `area_summary.csv`。
 
 ## 3. 准备两套基准和 RTL
 

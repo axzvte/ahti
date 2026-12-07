@@ -16,6 +16,7 @@ import circuit_sources
 import unit_policy
 from comparison_images import save_comparison
 from excel_report import export_psnr_workbook, export_results_directory
+from roi_input import load_roi_rectangle
 
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ('gaussian7_mixed_approx', 'sobel7_mixed_approx', 'dct_shared', 'dwt97_shared')
@@ -121,6 +122,13 @@ def check_frozen(config):
     if (len(box) != 4 or any(type(v) is not int for v in box)
             or not 0 <= box[0] < box[2] <= 320 or not 0 <= box[1] < box[3] <= 320):
         raise ValueError('Invalid fixed ROI')
+    if 'roi_source' in config:
+        source = config['roi_source']
+        if (source.get('selection') != 'bounding_rectangle' or source.get('bbox_half_open') != box
+                or source.get('grid') != config['grid']
+                or source.get('frequency_percent') != config['frequency_percent']
+                or source.get('images') != config['roi_images']):
+            raise ValueError('Frozen ROI source metadata differs from the selected rectangle')
     selected = config['input_circuits']
     if not selected or profile_digest(selected) != config['input_circuits_sha256']:
         raise ValueError('Frozen input circuits changed')
@@ -142,15 +150,10 @@ def check_frozen(config):
 def freeze(args):
     import circuit_energy
 
-    protocol = read_json(args.roi_run/'protocol.json')
-    if (protocol.get('status'), protocol.get('feature'), protocol.get('coordinate_mode'),
-            protocol.get('grid')) != ('completed', 'rc', 'stretch', 320):
-        raise ValueError('Expected a completed RC union ROI run on a 320x320 grid')
-    matches = [row for row in read_json(args.roi_run/'rectangles.json')
-               if row['method'] == 'union' and row['frequency_percent'] == args.threshold]
-    if len(matches) != 1 or matches[0]['bbox_half_open'] is None:
-        raise ValueError('The selected threshold has no unique nonempty union rectangle')
-    box = matches[0]['bbox_half_open']
+    roi_source = load_roi_rectangle(args.roi_run, args.threshold)
+    box = roi_source['bbox_half_open']
+    print(f"ROI {roi_source['method']} at {args.threshold}%: box={box}, "
+          f"rectangle area={100 * roi_source['rectangle_area_fraction']:.4f}%", flush=True)
     paths = args.circuit or [ROOT/f'configs/circuits/{name}.json' for name in APPS]
     loaded = [circuit_sources.load_profile(path) for path in paths]
     selected = {profile['name']: profile for profile in loaded}
@@ -167,6 +170,8 @@ def freeze(args):
         reference = check_frozen(read_json(args.reference))
         if reference['baseline_family'] != 'original' or reference['bbox_half_open'] != box:
             raise ValueError('Use the original baseline freeze with the same ROI')
+        if reference.get('roi_source') != roi_source:
+            raise ValueError('Original and changed baselines must use the same ROI source and threshold')
         if reference['input_circuits'] != selected:
             raise ValueError('Original circuit descriptors changed between the two baseline families')
         policy['changed_baselines'] = True
@@ -194,8 +199,8 @@ def freeze(args):
                              flip_only_mse_bound=flip_mse, processed_mse_bound=plan['global_mse_bound'])
     config = dict(
         schema=5, baseline_family=args.baseline, grid=320, bbox_half_open=box,
-        frequency_percent=args.threshold, roi_images=protocol['count'],
-        roi_run_sha256=sha256(args.roi_run/'rectangles.json'), min_bit=args.min_bit,
+        frequency_percent=args.threshold, roi_images=roi_source['images'], roi_source=roi_source,
+        roi_run_sha256=roi_source['sha256']['rectangles.json'], min_bit=args.min_bit,
         max_evaluations=args.max_evaluations, max_candidates=args.max_candidates,
         sources=checked_sources(), input_circuits=selected, input_circuits_sha256=profile_digest(selected),
         circuits=plans, unit_policy=policy,
@@ -467,12 +472,17 @@ def main():
     images.add_argument('--start', type=int, default=1)
     images.add_argument('--count', type=int, default=850)
     images.set_defaults(action=prepare_images)
+    roi = commands.add_parser('roi-info', help='Validate the ROI source and report its fixed rectangle')
+    roi.add_argument('--roi-run', type=Path, required=True)
+    roi.add_argument('--threshold', type=int, choices=range(1, 101), default=85, metavar='PERCENT')
+    roi.set_defaults(action=lambda args: print(json.dumps(
+        load_roi_rectangle(args.roi_run, args.threshold), indent=2, ensure_ascii=False)))
     prepare = commands.add_parser('freeze', help='Select current fixed hardware without training on images')
     prepare.add_argument('--roi-run', type=Path, required=True)
     prepare.add_argument('--baseline', choices=('original', 'changed'), default='original')
     prepare.add_argument('--reference', type=Path)
     prepare.add_argument('--circuit', type=Path, action='append', default=[])
-    prepare.add_argument('--threshold', type=int, default=85)
+    prepare.add_argument('--threshold', type=int, choices=range(1, 101), default=85, metavar='PERCENT')
     prepare.add_argument('--min-bit', type=int, choices=range(8), default=4)
     prepare.add_argument('--max-evaluations', type=int, choices=range(4,100001), default=512, metavar='N')
     prepare.add_argument('--max-candidates', type=int, choices=range(1,10001), default=128, metavar='N')
