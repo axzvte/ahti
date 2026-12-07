@@ -10,6 +10,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
+import cv2
 from PIL import Image, ImageDraw, ImageOps
 
 from color_saliency import RC_PARAMS, compute_rc
@@ -18,7 +19,7 @@ from roi_evaluation import FixationReader, measure, rectangle_mask, summary, wri
 from union_frequency_rectangles import threshold_rectangle
 
 METHODS = ("single_u2net", "u2net_rc", "dual_u2net")
-MASK_NAMES = (*METHODS, "rc", "second_pass", "added_dual", "added_rc")
+MASK_NAMES = (*METHODS, "rc", "second_pass", "added_dual", "added_rc", "suppression")
 HERE = Path(__file__).resolve().parent
 
 
@@ -56,6 +57,27 @@ def suppress(image: Image.Image, mask: np.ndarray, fill: np.ndarray) -> Image.Im
     return Image.fromarray(rgb)
 
 
+def telea_suppress(image: Image.Image, mask: np.ndarray, dilate: int, radius: float):
+    """Remove a subject using one dilation and OpenCV's neighbourhood inpainting."""
+    rgb = np.asarray(image.convert("RGB"), dtype=np.uint8).copy()
+    if mask.dtype != np.bool_ or mask.shape != rgb.shape[:2]:
+        raise ValueError("Suppression requires a native-size boolean mask")
+    if dilate < 0 or not np.isfinite(radius) or radius <= 0:
+        raise ValueError("Mask dilation must be nonnegative and inpaint radius positive")
+    removal = mask.astype(np.uint8)
+    if dilate:
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * dilate + 1, 2 * dilate + 1))
+        removal = cv2.dilate(removal, kernel)
+    removal = removal.astype(bool)
+    if removal.all():
+        # There is no surrounding background to reconstruct from; the caller skips pass two.
+        rgb[:] = 0
+    elif removal.any():
+        repaired = cv2.inpaint(rgb, removal.astype(np.uint8) * 255, radius, cv2.INPAINT_TELEA)
+        rgb[removal] = repaired[removal]  # Preserve every original pixel outside removal.
+    return Image.fromarray(rgb), removal
+
+
 class U2NetPredictor:
     def __init__(self, repo: Path, weights: Path, device: str):
         # Lazy imports keep evaluation and synthetic regression tests CPU/torch independent.
@@ -78,16 +100,24 @@ class U2NetPredictor:
         return self.resize(probability, image.size), stats
 
 
-def two_pass(image: Image.Image, predictor, threshold: float, fill: np.ndarray):
+def two_pass(image: Image.Image, predictor, threshold: float, fill: np.ndarray | None = None,
+             *, suppression: str = "telea", dilate: int = 3, inpaint_radius: float = 3.0):
     cutoff = round(threshold * 255)
     first_score, first_stats = predictor(image)
     first_score = np.asarray(first_score)
     if first_score.dtype != np.uint8 or first_score.shape != (image.height, image.width):
         raise ValueError("Predictor must return a native-size uint8 saliency map")
     first = first_score >= cutoff
-    erased = suppress(image, first, fill)
+    if suppression == "telea":
+        erased, removal = telea_suppress(image, first, dilate, inpaint_radius)
+    elif suppression == "mean":
+        if fill is None:
+            raise ValueError("Mean suppression requires a dataset fill value")
+        erased, removal = suppress(image, first, fill), first.copy()
+    else:
+        raise ValueError(f"Unknown suppression method: {suppression}")
     # An empty first pass gives no changed input; full suppression leaves no original content.
-    if not first.any() or first.all():
+    if not first.any() or removal.all():
         second_score = np.zeros_like(first_score)
         second_stats = {"skipped": "empty_first_mask" if not first.any() else "all_pixels_suppressed"}
     else:
@@ -96,9 +126,12 @@ def two_pass(image: Image.Image, predictor, threshold: float, fill: np.ndarray):
         if second_score.dtype != np.uint8 or second_score.shape != first_score.shape:
             raise ValueError("Second prediction must use the same native image dimensions")
     second = second_score >= cutoff
-    added = second & ~first
+    added = second & ~removal
+    second_stats = dict(second_stats,
+                        suppression_overlap_fraction=(float(np.count_nonzero(second & removal) / second.sum())
+                                                      if second.any() else None))
     masks = {"single_u2net": first, "second_pass": second,
-             "added_dual": added, "dual_u2net": first | added}
+             "added_dual": added, "dual_u2net": first | added, "suppression": removal}
     return masks, erased, first_score, second_score, first_stats, second_stats
 
 
@@ -111,10 +144,10 @@ def mask_path(output: Path, name: str, image_id: int) -> Path:
     return output / "masks" / name / f"{image_id}_mask.png"
 
 
-def make_preview(image, erased, masks, truth, target):
+def make_preview(image, erased, masks, truth, target, suppression="telea"):
     views = [("Original", image),
              ("First U2-Net", mask_overlay(image, masks["single_u2net"], (255, 0, 0))),
-             ("Suppressed input", erased),
+             (f"Suppressed input ({suppression})", erased),
              ("Second U2-Net", mask_overlay(image, masks["second_pass"], (255, 0, 0))),
              ("New second-pass pixels", mask_overlay(image, masks["added_dual"], (0, 160, 255))),
              ("Two-pass union", mask_overlay(image, masks["dual_u2net"], (255, 0, 0))),
@@ -151,10 +184,11 @@ def ensure_safe_output(output: Path, sources: list[Path]):
 
 def run(args, predictor=None, rc_predictor=compute_rc):
     ids = list(range(args.start, args.start + args.count))
-    mean_ids = list(range(1, args.mean_count + 1))
+    mean_ids = list(range(1, args.mean_count + 1)) if args.suppression == "mean" else []
     if (args.start < 1 or args.count < 1 or ids[-1] > 850 or
             not 1 <= args.mean_count <= 850 or not 0 < args.mask_threshold < 1 or
             not 1 <= args.gt_threshold <= 255 or args.grid < 2 or args.preview_count < 0 or
+            args.mask_dilate < 0 or not np.isfinite(args.inpaint_radius) or args.inpaint_radius <= 0 or
             not args.thresholds or any(not 1 <= p <= 100 for p in args.thresholds)):
         raise ValueError("Invalid image range, threshold, mean count or grid")
     percentages = sorted(set(args.thresholds))
@@ -179,6 +213,10 @@ def run(args, predictor=None, rc_predictor=compute_rc):
         image_ids=ids, mean_image_ids=mean_ids, data=str(data),
         input_sha256={str(p): fingerprint(p) for p in required},
         weights=str(weights), weights_sha256=fingerprint(weights), repo=str(repo),
+        suppression=args.suppression,
+        mask_dilate=args.mask_dilate if args.suppression == "telea" else 0,
+        inpaint_radius=args.inpaint_radius if args.suppression == "telea" else None,
+        opencv=cv2.__version__ if args.suppression == "telea" else None,
         model_code_sha256={str(p.relative_to(repo)): fingerprint(p)
                            for p in sorted((repo / "model").rglob("*.py"))},
         mask_threshold=args.mask_threshold, mask_threshold_byte=round(args.mask_threshold * 255),
@@ -191,17 +229,19 @@ def run(args, predictor=None, rc_predictor=compute_rc):
                   "color_saliency.py", "mask_utils.py", "union_frequency_rectangles.py")})
     identity_key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     protocol_path = output / "protocol.json"
+    fill = None
     if output.exists():
         if not args.resume or not protocol_path.is_file():
             raise ValueError("Choose a new output directory, or use --resume for the identical run")
         protocol = json.loads(protocol_path.read_text())
         if protocol.get("identity_sha256") != identity_key:
             raise ValueError("Resume inputs/weights/settings/code changed; choose a new output directory")
-        if not (output / "dataset_mean.json").is_file():
-            raise ValueError("Dataset mean was not completed; choose a new output directory")
-        if protocol.get("dataset_mean_sha256") != fingerprint(output / "dataset_mean.json"):
-            raise ValueError("Saved suppression mean changed; choose a new output directory")
-        fill = np.asarray(json.loads((output / "dataset_mean.json").read_text())["fill_rgb_uint8"])
+        if args.suppression == "mean":
+            if not (output / "dataset_mean.json").is_file():
+                raise ValueError("Dataset mean was not completed; choose a new output directory")
+            if protocol.get("dataset_mean_sha256") != fingerprint(output / "dataset_mean.json"):
+                raise ValueError("Saved suppression mean changed; choose a new output directory")
+            fill = np.asarray(json.loads((output / "dataset_mean.json").read_text())["fill_rgb_uint8"])
     else:
         # Validate the MAT reader and model before creating experiment artifacts.
         if args.evaluation == "full":
@@ -209,18 +249,21 @@ def run(args, predictor=None, rc_predictor=compute_rc):
             reader_check.close()
         if predictor is None:
             predictor = U2NetPredictor(repo, weights, args.device)
-        mean, pixel_count = dataset_mean([image_paths[n] for n in mean_ids])
-        fill = np.clip(np.rint(mean), 0, 255).astype(np.uint8)
+        if args.suppression == "mean":
+            mean, pixel_count = dataset_mean([image_paths[n] for n in mean_ids])
+            fill = np.clip(np.rint(mean), 0, 255).astype(np.uint8)
         output.mkdir(parents=True)
-        write_json(output / "dataset_mean.json", dict(rgb_mean_0_255=mean.tolist(),
-                   fill_rgb_uint8=fill.tolist(), image_ids=mean_ids, pixel_count=pixel_count,
-                   weighting="one vote per original pixel; no annotations used"))
+        if args.suppression == "mean":
+            write_json(output / "dataset_mean.json", dict(rgb_mean_0_255=mean.tolist(),
+                       fill_rgb_uint8=fill.tolist(), image_ids=mean_ids, pixel_count=pixel_count,
+                       weighting="one vote per original pixel; no annotations used"))
         protocol = dict(schema=1, experiment="dual_u2net_comparison", identity_sha256=identity_key,
-                        dataset_mean_sha256=fingerprint(output / "dataset_mean.json"),
+                        dataset_mean_sha256=(fingerprint(output / "dataset_mean.json")
+                                             if args.suppression == "mean" else None),
                         parameters=identity, started_utc=datetime.now(timezone.utc).isoformat(),
                         coordinate_mode="stretch", methods=METHODS,
                         score_policy="existing U2-Net per-pass min-max normalization then native-size uint8 resize",
-                        second_pass_policy="mean-fill native first mask; union only new pixels; skip empty/full first mask",
+                        second_pass_policy="native mask suppression; exclude the entire removal mask from added pixels; skip empty/full removal",
                         interpretation="in-sample descriptive statistics; fixed rectangles are not independently validated")
     protocol.update(status="running")
     write_json(protocol_path, protocol)
@@ -251,7 +294,9 @@ def run(args, predictor=None, rc_predictor=compute_rc):
                 if predictor is None:
                     predictor = U2NetPredictor(repo, weights, args.device)
                 masks, erased, first_score, second_score, first_stats, second_stats = two_pass(
-                    image, predictor, args.mask_threshold, fill)
+                    image, predictor, args.mask_threshold, fill,
+                    suppression=args.suppression, dilate=args.mask_dilate,
+                    inpaint_radius=args.inpaint_radius)
                 response = rc_predictor(np.asarray(image, np.uint8))
                 if np.asarray(response).shape != masks["single_u2net"].shape:
                     raise ValueError(f"Image {image_id}: RC response dimensions differ")
@@ -274,7 +319,7 @@ def run(args, predictor=None, rc_predictor=compute_rc):
                 artifact_paths.append(path)
                 if index <= args.preview_count:
                     path = output / "examples" / f"image_{image_id:03d}.png"
-                    make_preview(image, erased, masks, truth, path)
+                    make_preview(image, erased, masks, truth, path, args.suppression)
                     artifact_paths.append(path)
                 rows = [dict(image_id=image_id, method=name,
                              **measure(masks[name], truth, points, masks["single_u2net"]))
@@ -356,7 +401,13 @@ def parse_args(argv=None):
     parser.add_argument("--start", type=int, default=1)
     parser.add_argument("--count", type=int, default=20)
     parser.add_argument("--mean-count", type=int, default=850,
-                        help="Compute fill mean on original images 1..N, independent of --count")
+                        help="For --suppression mean only: compute fill mean on original images 1..N")
+    parser.add_argument("--suppression", choices=("telea", "mean"), default="telea",
+                        help="telea: simple OpenCV background repair (default); mean: original constant fill")
+    parser.add_argument("--mask-dilate", type=int, default=3,
+                        help="Telea removal-mask expansion radius in native image pixels; default 3")
+    parser.add_argument("--inpaint-radius", type=float, default=3.0,
+                        help="Telea neighbourhood radius in native image pixels; default 3")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--mask-threshold", type=float, default=.5)
     parser.add_argument("--grid", type=int, default=320)

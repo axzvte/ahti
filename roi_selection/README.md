@@ -16,6 +16,6 @@
 
 ## 两次 U²-Net 对照实验
 
-新增 `dual_u2net_experiment.py`：首次检测后用数据集通道均值抑制主体，再检测并融合，自动对比单次U²-Net、U²-Net＋RC和两次U²-Net。同时生成逐图掩码与固定矩形的物体标注/真实眼动评价。支持20张先导、850张全量和 `--resume` 断点继续。
+新增 `dual_u2net_experiment.py`：首次掩码外扩3像素后，用OpenCV Telea邻域修复遮掩主体，再检测并融合。第二次仅接收修复区外的新增像素。自动对比单次U²-Net、U²-Net＋RC和两次U²-Net，同时生成逐图掩码与固定矩形的物体标注/真实眼动评价。支持20张先导、850张全量和 `--resume` 断点继续，原均值填充可用 `--suppression mean` 运行。
 
 安装、运行命令和指标说明见 [DUAL_U2NET.md](DUAL_U2NET.md)。

@@ -1,2 +1,3 @@
 -r requirements-u2net.txt
 h5py
+opencv-python-headless>=4.8,<5

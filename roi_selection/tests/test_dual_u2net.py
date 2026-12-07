@@ -19,6 +19,50 @@ from roi_evaluation import FixationReader, measure, rectangle_mask, summary
 from union_frequency_rectangles import threshold_rectangle
 
 
+class TeleaTests(unittest.TestCase):
+    def scene(self):
+        rgb = np.full((48, 64, 3), [70, 140, 190], np.uint8)
+        first = np.zeros((48, 64), bool)
+        first[12:36, 25:40] = True
+        rgb[first] = [220, 30, 20]
+        return Image.fromarray(rgb), first
+
+    def test_default_suppression_removes_a_silhouette_on_uniform_background(self):
+        image, first = self.scene()
+        scores = iter([first.astype(np.uint8) * 255, np.zeros(first.shape, np.uint8)])
+        masks, repaired, *_ = two_pass(image, lambda _: (next(scores), {}), .5,
+                                      np.array([100, 110, 120]))
+        repaired = np.asarray(repaired)
+        error = np.abs(repaired[first].astype(int) - [70, 140, 190])
+        self.assertLessEqual(error.max(), 5, "The subject must blend into this known flat background")
+        # A hand-selected strip far outside the removal boundary must be bit-identical.
+        np.testing.assert_array_equal(repaired[:, :15], np.asarray(image)[:, :15])
+
+    def test_second_pass_excludes_the_repaired_boundary_but_keeps_real_new_pixels(self):
+        image, first = self.scene()
+        second = np.zeros(first.shape, np.uint8)
+        second[11, 30] = 255  # Outside first mask, inside its removal boundary.
+        second[5, 5] = 255    # Independent, untouched background location.
+        scores = iter([first.astype(np.uint8) * 255, second])
+        masks, *_ = two_pass(image, lambda _: (next(scores), {}), .5, np.zeros(3))
+        self.assertFalse(masks["added_dual"][11, 30])
+        self.assertTrue(masks["added_dual"][5, 5])
+        self.assertTrue(masks["dual_u2net"][first].all())
+
+    def test_skip_second_pass_when_dilation_covers_the_whole_image(self):
+        calls = []
+        first = np.zeros((5, 5), np.uint8)
+        first[2, 2] = 255
+
+        def predict(_image):
+            calls.append(1)
+            return first, {}
+
+        masks, *_ = two_pass(Image.new("RGB", (5, 5)), predict, .5, np.zeros(3))
+        self.assertEqual(len(calls), 1)
+        self.assertFalse(masks["added_dual"].any())
+
+
 class PixelTests(unittest.TestCase):
     def test_suppression_changes_only_masked_native_pixels(self):
         rgb = np.arange(36, dtype=np.uint8).reshape(3, 4, 3)
@@ -39,7 +83,7 @@ class PixelTests(unittest.TestCase):
             calls.append(np.array(view))
             return (first if len(calls) == 1 else second), {}
 
-        masks, erased, *_ = two_pass(image, predict, .5, np.array([100, 110, 120]))
+        masks, erased, *_ = two_pass(image, predict, .5, np.array([100, 110, 120]), suppression="mean")
         self.assertEqual(len(calls), 2)
         self.assertEqual(masks["single_u2net"].sum(), 2)
         self.assertEqual(masks["added_dual"].sum(), 1)
@@ -216,14 +260,35 @@ class ExperimentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed"):
             self.execute("--resume")
 
-    def test_saved_mean_cannot_change_during_resume(self):
+    def test_telea_pilot_needs_only_the_selected_images_and_saves_removal_mask(self):
+        try:
+            self.execute("--mean-count", "850")
+        except FileNotFoundError as exc:
+            self.fail(f"Telea should not require unrelated mean-computation images: {exc}")
+        self.assertFalse((self.output / "dataset_mean.json").exists())
+        removal = read_mask(self.output / "masks/suppression/1_mask.png")
+        self.assertTrue(removal[4, 10])  # Just outside the first 5:18 object boundary.
+        with Image.open(self.output / "suppressed/1.png") as image:
+            repaired = np.asarray(image)
+        with Image.open(self.images / "1.jpg") as image:
+            original = np.asarray(image.convert("RGB"))
+        np.testing.assert_array_equal(repaired[~removal], original[~removal])
+
+    def test_changed_dilation_cannot_reuse_cached_second_pass(self):
         self.execute()
+        args = self.args("--resume")
+        args.mask_dilate = 1
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "changed"):
+            run(args, predictor=self.predictor)
+
+    def test_saved_mean_cannot_change_during_resume(self):
+        self.execute("--suppression", "mean")
         path = self.output / "dataset_mean.json"
         data = json.loads(path.read_text())
         data["fill_rgb_uint8"] = [0, 0, 0]
         path.write_text(json.dumps(data))
         with self.assertRaisesRegex(ValueError, "suppression mean changed"):
-            self.execute("--resume")
+            self.execute("--suppression", "mean", "--resume")
 
     def test_existing_output_and_input_overlap_are_rejected(self):
         self.output.mkdir()
