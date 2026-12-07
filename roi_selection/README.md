@@ -13,3 +13,9 @@
 `union_frequency_rectangles.py` 输出协议、逐图统计、掩膜、频率图、高频掩膜、矩形与预览。`color_saliency.py` 只保留 RC。`mask_utils.py` 提供采样、Otsu 与导出函数。`infer_u2net.py` 和 `batch_infer_u2net.py` 负责预训练模型推理。
 
 第三方模型结构和许可证在 `third_party/U-2-Net/`，权重通过 `--weights` 指定。运行命令见根目录 README。
+
+## 两次 U²-Net 对照实验
+
+新增 `dual_u2net_experiment.py`：首次检测后用数据集通道均值抑制主体，再检测并融合，自动对比单次U²-Net、U²-Net＋RC和两次U²-Net。同时生成逐图掩码与固定矩形的物体标注/真实眼动评价。支持20张先导、850张全量和 `--resume` 断点继续。
+
+安装、运行命令和指标说明见 [DUAL_U2NET.md](DUAL_U2NET.md)。

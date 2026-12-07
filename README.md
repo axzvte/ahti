@@ -2,6 +2,8 @@
 
 工程保留 `roi_selection/` 和 `circuit_processing/` 两部分。前者用 U²-Net 与 RC 联合统计固定矩形。后者对高斯、Sobel、复用 DCT、复用 9/7 DWT 统一编码，先找零替换翻转配置，再按需要补偿，生成图片、PSNR、RTL 和 DC 面积。
 
+新增区域检测实验：**单次U²-Net / U²-Net＋RC / 两次U²-Net**，包含主体均值抑制、逐图与固定矩形评价、八格预览及断点继续。VSCode / WSL运行说明见 [两次U²-Net对照实验](roi_selection/DUAL_U2NET.md)。
+
 输入图像离线统一为 320×320。ROI 统计使用原图和原尺寸掩膜，再映射到 320×320。RTL 使用固定坐标计数器。
 
 ## 目录
