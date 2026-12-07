@@ -21,3 +21,9 @@
 安装、运行命令和指标说明见 [DUAL_U2NET.md](DUAL_U2NET.md)。
 
 完成实验后，用 `visualize_fixed_regions.py --result <实验结果目录>` 读取 `dual_u2net_count.npy`，并排展示不同频率阈值下的高频像素、外接矩形和同一原图上的覆盖效果。默认80%—90%、前6张示例；支持自选阈值和图片，输出PNG与可切换阈值的本地HTML。只需NumPy与Pillow，不加载模型。详见 [固定区域可视化](DUAL_U2NET.md#6-不同频率阈值的固定区域可视化)。
+
+## 两次RC实验
+
+`dual_rc_experiment.py`使用原图的一次分割，在第一轮选出主要区域后，将其从第二轮候选与参考集合中排除，再计算剩余区域间的RC；原图像素保持不变。第二轮使用剩余区域的面积权重和Otsu阈值，并提供相对强度门槛以允许不补充。入口、参数与原理见 [DUAL_RC.md](DUAL_RC.md)。
+
+运行只需 `requirements-rc.txt`，不依赖PyTorch或OpenCV。`visualize_fixed_regions.py`也能自动识别该结果并沿用其频率阈值，生成固定区域PNG与HTML。两次不重合由排除规则保证，效果应结合新增区域、面积和真实注视点验证。

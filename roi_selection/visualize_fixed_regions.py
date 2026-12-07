@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Visualize frequency thresholds of an existing two-pass U2-Net union run.
+"""Visualize frequency thresholds of an existing two-pass U2-Net or RC run.
 
 Reads saved integer counts; no model, weights, GT or fixation files are needed.
 """
@@ -17,13 +17,17 @@ from mask_utils import heatmap, overlay, write_csv, write_json
 from roi_evaluation import rectangle_mask
 
 METHOD = "dual_u2net"
+EXPERIMENTS = {
+    "dual_u2net_comparison": ("dual_u2net", "Two-pass U2-Net union", "两次 U²-Net 并集"),
+    "dual_rc_comparison": ("dual_rc", "Two-pass RC union", "两次 RC 并集"),
+}
 BLUE = (37, 99, 235)
 RED = (220, 38, 38)
 TILE = 320
 GAP = 16
 
 
-def threshold_regions(counts, image_count, percentages):
+def threshold_regions(counts, image_count, percentages, method=METHOD):
     """Match the experiment's integer ceil threshold and half-open grid boxes."""
     rows, regions, rectangles = [], [], []
     for percent in percentages:
@@ -36,7 +40,7 @@ def threshold_regions(counts, image_count, percentages):
             box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
             left, top, right, bottom = box
             rectangle[top:bottom, left:right] = True
-        rows.append(dict(method=METHOD, frequency_percent=percent, minimum_images=required,
+        rows.append(dict(method=method, frequency_percent=percent, minimum_images=required,
                          selected_pixels=int(region.sum()), selected_area_fraction=float(region.mean()),
                          bbox_half_open=box, rectangle_pixels=int(rectangle.sum()),
                          rectangle_area_fraction=float(rectangle.mean())))
@@ -118,7 +122,7 @@ def sheet(tiles, columns, title, legend):
     return canvas
 
 
-def write_index(output, rows, image_ids, images):
+def write_index(output, rows, image_ids, images, method_title="两次 U²-Net 并集"):
     """A local HTML viewer with a threshold slider; all assets stay relative."""
     payload = json.dumps(dict(rows=rows, ids=image_ids), ensure_ascii=True)
     page = '''<!doctype html>
@@ -164,6 +168,7 @@ function update(){const r=data.rows[Number(slider.value)],p=String(r.frequency_p
     byId('original').src=folder+'/original.png';byId('overlay').src=folder+'/'+p+'.png';}}
 slider.addEventListener('input',update);select.addEventListener('change',update);update();
 </script></html>'''
+    page = page.replace("两次 U²-Net 并集", method_title)
     page = page.replace("IMAGES", str(images)).replace("PAYLOAD", payload)
     (output / "index.html").write_text(page, encoding="utf-8")
 
@@ -172,19 +177,21 @@ def run(args):
     result = args.result.expanduser().resolve()
     protocol_path = result / "protocol.json"
     protocol = json.loads(protocol_path.read_text(encoding="utf-8"))
-    if (protocol.get("experiment") != "dual_u2net_comparison" or
+    if (protocol.get("experiment") not in EXPERIMENTS or
             protocol.get("status") != "completed" or protocol.get("coordinate_mode") != "stretch"):
-        raise ValueError("Expected a completed dual_u2net_comparison run with stretch coordinates")
+        raise ValueError("Expected a completed two-pass U2-Net or RC run with stretch coordinates")
+    method, title, method_title = EXPERIMENTS[protocol["experiment"]]
     params = protocol["parameters"]
     ids, grid = params["image_ids"], params["grid"]
     if (not ids or any(type(n) is not int or n < 1 for n in ids) or
             len(set(ids)) != len(ids) or type(grid) is not int or grid < 2):
         raise ValueError("Invalid image IDs or grid in protocol.json")
-    percentages = sorted(set(args.thresholds))
+    percentages = sorted(set(args.thresholds if args.thresholds is not None
+                             else params.get("frequency_percentages", list(range(80, 91)))))
     if (not percentages or any(not 1 <= p <= 100 for p in percentages)
             or args.preview_count < 0 or not 1 <= args.columns <= 8):
         raise ValueError("Use integer thresholds 1..100, preview count >= 0 and columns 1..8")
-    count_path = result / "frequencies" / f"{METHOD}_count.npy"
+    count_path = result / "frequencies" / f"{method}_count.npy"
     counts = np.load(count_path, allow_pickle=False)
     if (counts.shape != (grid, grid) or not np.issubdtype(counts.dtype, np.integer)
             or np.any(counts < 0) or np.any(counts > len(ids))):
@@ -203,7 +210,7 @@ def run(args):
         raise ValueError("Visualization output must be separate from experiment inputs and original images")
     if output.exists():
         raise ValueError(f"Output already exists: {output}; choose another --output directory")
-    rows, regions, rectangles = threshold_regions(counts, len(ids), percentages)
+    rows, regions, rectangles = threshold_regions(counts, len(ids), percentages, method)
     output.mkdir(parents=True)
     threshold_dir = output / "thresholds"
     threshold_dir.mkdir()
@@ -215,9 +222,9 @@ def run(args):
         view = region_view(region, row["bbox_half_open"])
         view.save(threshold_dir / f"{percent:02d}_region_preview.png")
         tiles.append(tile(view, f"Frequency >= {percent}%", captions(row, len(ids))))
-    sheet(tiles, args.columns, f"Two-pass U2-Net union | N={len(ids)} | {grid} x {grid}",
+    sheet(tiles, args.columns, f"{title} | N={len(ids)} | {grid} x {grid}",
           "Blue: high-frequency pixels | Red outline: final bounding rectangle").save(output / "threshold_overview.png")
-    heatmap(counts / len(ids), f"Two-pass U2-Net union: N={len(ids)}").save(output / "frequency_heatmap.png")
+    heatmap(counts / len(ids), f"{title}: N={len(ids)}").save(output / "frequency_heatmap.png")
     for image_id, path in image_paths.items():
         with Image.open(path) as source:
             original = source.convert("RGB")
@@ -229,15 +236,15 @@ def run(args):
             view = fixed_overlay(original, row["bbox_half_open"], grid)
             view.save(folder / f"{row['frequency_percent']:02d}.png")
             views.append(tile(view, f"Frequency >= {row['frequency_percent']}%", captions(row, len(ids))))
-        sheet(views, args.columns, f"Two-pass union fixed rectangles | image {image_id} | N={len(ids)}",
+        sheet(views, args.columns, f"{title} fixed rectangles | image {image_id} | N={len(ids)}",
               "Red fill: entire final rectangle | Areas refer to the common grid").save(
                   output / "examples" / f"image_{image_id:03d}_thresholds.png")
         print(f"Rendered example {image_id}", flush=True)
     write_json(output / "rectangles.json", rows)
     write_csv(output / "rectangles.csv", [{**r, "bbox_half_open": json.dumps(r["bbox_half_open"])} for r in rows])
-    write_index(output, rows, example_ids, len(ids))
+    write_index(output, rows, example_ids, len(ids), method_title)
     write_json(output / "manifest.json", dict(
-        schema=1, method=METHOD, source_result=str(result), images=len(ids), grid=grid,
+        schema=1, method=method, source_result=str(result), images=len(ids), grid=grid,
         thresholds=percentages, example_image_ids=example_ids, data=str(data),
         source_sha256={str(p.relative_to(result)): hashlib.sha256(p.read_bytes()).hexdigest()
                        for p in (protocol_path, count_path)},
@@ -249,10 +256,10 @@ def run(args):
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--result", type=Path, required=True, help="Completed dual_u2net_experiment.py output")
+    parser.add_argument("--result", type=Path, required=True, help="Completed dual_u2net_experiment.py or dual_rc_experiment.py output")
     parser.add_argument("--data", type=Path, help="PASCAL-S root; defaults to the saved protocol path")
     parser.add_argument("--output", type=Path, help="New directory; defaults to RESULT/fixed_region_visualization")
-    parser.add_argument("--thresholds", type=int, nargs="+", default=list(range(80, 91)), help="Frequency percentages 1..100")
+    parser.add_argument("--thresholds", type=int, nargs="+", help="Frequency percentages 1..100; default: saved experiment thresholds")
     parser.add_argument("--image-ids", type=int, nargs="+", help="Specific experiment image IDs for original overlays")
     parser.add_argument("--preview-count", type=int, default=6, help="First N examples; 0 disables originals; --image-ids overrides")
     parser.add_argument("--columns", type=int, default=4, help="Panels per overview row (1..8)")
