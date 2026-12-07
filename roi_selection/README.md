@@ -19,3 +19,5 @@
 新增 `dual_u2net_experiment.py`：首次掩码外扩3像素后，用OpenCV Telea邻域修复遮掩主体，再检测并融合。第二次仅接收修复区外的新增像素。自动对比单次U²-Net、U²-Net＋RC和两次U²-Net，同时生成逐图掩码与固定矩形的物体标注/真实眼动评价。支持20张先导、850张全量和 `--resume` 断点继续，原均值填充可用 `--suppression mean` 运行。
 
 安装、运行命令和指标说明见 [DUAL_U2NET.md](DUAL_U2NET.md)。
+
+完成实验后，用 `visualize_fixed_regions.py --result <实验结果目录>` 读取 `dual_u2net_count.npy`，并排展示不同频率阈值下的高频像素、外接矩形和同一原图上的覆盖效果。默认80%—90%、前6张示例；支持自选阈值和图片，输出PNG与可切换阈值的本地HTML。只需NumPy与Pillow，不加载模型。详见 [固定区域可视化](DUAL_U2NET.md#6-不同频率阈值的固定区域可视化)。

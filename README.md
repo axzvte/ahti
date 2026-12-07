@@ -4,6 +4,8 @@
 
 新增区域检测实验：**单次U²-Net / U²-Net＋RC / 两次U²-Net**，默认采用OpenCV Telea邻域修复遮掩主体，包含逐图与固定矩形评价、八格预览及断点继续。VSCode / WSL运行说明见 [两次U²-Net对照实验](roi_selection/DUAL_U2NET.md)。
 
+850张实验完成后，可运行 `roi_selection/visualize_fixed_regions.py`，直接读取两次并集的已保存计数，查看80%—90%各频率阈值的高频像素、固定矩形及原图覆盖；同时生成PNG对比图和本地HTML交互页面，无需重跑模型。命令见 [固定区域可视化](roi_selection/DUAL_U2NET.md#6-不同频率阈值的固定区域可视化)。
+
 输入图像离线统一为 320×320。ROI 统计使用原图和原尺寸掩膜，再映射到 320×320。RTL 使用固定坐标计数器。
 
 ## 目录

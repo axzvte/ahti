@@ -105,10 +105,57 @@ python roi_selection/dual_u2net_experiment.py \
 
 这些固定区域在同一批图像上生成并评价，属于样本内的描述性对比。硬件流程当前仍校验既有RC联合统计格式，此实验目录不能直接作为 `ROI_RUN` 使用；先比较结果，再决定是否将新矩形用于硬件实验。
 
-## 6. 开发验证
+## 6. 不同频率阈值的固定区域可视化
+
+850张图像已跑完后，在工程根目录执行以下命令。可视化读取本次两次并集的 `frequencies/dual_u2net_count.npy` 与 `protocol.json`，不重新检测，也不需要权重、人工标注或眼动文件。只依赖已有的NumPy和Pillow，原实验文件保持不变。
+
+```bash
+git fetch origin
+git switch codex/dual-u2net-roi
+git pull --ff-only origin codex/dual-u2net-roi
+source .venv/bin/activate
+
+python roi_selection/visualize_fixed_regions.py \
+  --result roi_selection/results/dual_u2net_telea_850 \
+  --data "$HOME/datasets/PASCAL-S"
+```
+
+若原850张结果保存在其他目录，修改 `--result`。省略 `--data` 时沿用原实验保存的数据集根目录；数据集移动后需显式指定新位置。默认生成80%、81%、……、90%共11个阈值的并排对比，并选本次实验的前6张原图展示覆盖情况。
+
+默认输出目录为 `<实验结果目录>/fixed_region_visualization/`：
+
+| 文件或目录 | 查看内容 |
+|---|---|
+| `index.html` | 用浏览器打开；拖动滑块切换阈值，选择示例图，同时查看高频区域、原图与固定矩形覆盖 |
+| `threshold_overview.png` | 在VSCode直接打开；各阈值的高频像素（蓝色）、外接矩形（红框）并排对比 |
+| `examples/image_001_thresholds.png` 等 | 同一原图及各阈值的最终固定矩形覆盖，红色填充整个固定矩形 |
+| `frequency_heatmap.png` | 两次并集的跨图像检出频率热图，统一0—1色阶 |
+| `rectangles.csv` / `rectangles.json` | 每个阈值的最低检出张数、高频像素面积、固定矩形面积与坐标 |
+| `thresholds/` | 各阈值的高频掩码、矩形掩码和蓝色区域预览 |
+| `examples/image_<id>/` | 原图以及各阈值的原尺寸矩形覆盖图 |
+| `manifest.json` | 来源文件摘要、阈值、示例图片编号和坐标口径 |
+
+每个对比面板标注频率阈值、最低检出张数、高频像素面积占比、固定矩形面积占比及坐标。**高频像素和外接矩形分别标注面积**，因为矩形可能包含低频空隙。面积与坐标均以原实验的统一网格为准；叠加原图时沿用原评价中的像素中心映射，原图保持宽高比。无像素达到阈值时显示 `EMPTY`，原图不添加矩形。
+
+如需扩大阈值范围并指定示例图片，可直接重新筛选已保存计数，仍然无需重跑模型：
+
+```bash
+python roi_selection/visualize_fixed_regions.py \
+  --result roi_selection/results/dual_u2net_telea_850 \
+  --data "$HOME/datasets/PASCAL-S" \
+  --thresholds 30 40 50 60 70 80 85 90 \
+  --image-ids 1 50 100 \
+  --output roi_selection/results/dual_u2net_telea_850/fixed_region_visualization_wide
+```
+
+`--preview-count 12`可显示前12张，`--image-ids`优先于该参数；`--preview-count 0`只生成区域对比图和HTML，不要求原图文件。每次使用新的输出目录，已有目录不会被覆盖。可视化仅接受状态为 `completed` 的本实验输出，使用保存的整数计数判断阈值，例如850张的85%为至少723张，而不是对浮点频率四舍五入。
+
+## 7. 开发验证
 
 ```bash
 python -m unittest discover -s roi_selection/tests -v
 ```
 
 测试包含真实OpenCV Telea修复（已知平坦背景上的剪影消除、修复区外像素保持、修复边缘排除及整图遮掩），以及两次并集、真实RC计算、坐标变换、MATLAB眼动读取、断点恢复和三组报告。端到端测试采用合成图像和确定性U²-Net推理替身，真实图像上的检测效果仍需使用本地预训练权重运行确认。
+
+可视化另用已知整数计数验证阈值边界、低频空隙、空区域、非正方形原图映射及原实验文件保持；可单独运行 `python -m unittest discover -s roi_selection/tests -p test_fixed_region_visualization.py -v`，不依赖模型或OpenCV。
