@@ -38,6 +38,8 @@ bash run.sh verify-changed
 bash run.sh dc-original && bash run.sh dc-changed
 ```
 
+若旧版在FFT处出现 `Unable to resolve reference 'roi_rect_position'`，更新当前分支后，设置 `RUN_DIR` 为本次已准备好的实验目录，再运行上面两条DC命令即可。修复后的综合入口从每个目标的 `manifest.json` 读取完整依赖文件列表。此修复不改算术源码、冻结配置或生成的RTL，原有850张验证结果可以直接保留，无需重新 `prepare` 或验证。
+
 若先试20张，只需在创建新目录前设置 `IMAGE_COUNT=20`；ROI依然来自850张的已有统计。`prepare`需要新的 `RUN_DIR`。加入新源码后，旧冻结文件的源指纹会失效，因此不要在旧结果目录中覆盖冻结文件；旧图片、Excel与面积报告仍可查看。
 
 不设置子集时，新实验默认包含全部六个应用：

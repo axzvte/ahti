@@ -38,9 +38,25 @@ while read -r app variant; do
     out="$run_dir/${app}_${variant}"
     mkdir -p "$out"
     echo "Synthesizing ${app}_${variant}"
+    dc_sources=$(python3 - "$bundle" "$app" "$variant" <<'PY'
+from pathlib import Path
+import json,sys
+root=Path(sys.argv[1])
+manifest=json.loads((root/'manifest.json').read_text())
+matches=[target for target in manifest['targets']
+         if (target['application'],target['version'])==tuple(sys.argv[2:4])]
+if len(matches)!=1 or not matches[0]['sources']:
+    raise ValueError('Expected one target with nonempty RTL dependencies')
+paths=[str((root/source).resolve()) for source in matches[0]['sources']]
+if any('\n' in path or '\r' in path for path in paths):
+    raise ValueError('RTL source paths cannot contain newlines')
+print('\n'.join(paths))
+PY
+)
     (
         cd "$out"
         export DC_APP="$app" DC_VARIANT="$variant" DC_OUT="$out"
+        export DC_SOURCES="$dc_sources"
         export LD_LIBRARY_PATH="$compat_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
         bash "$dc_shell" -f "$scripts_dir/synth_core_area.tcl" >dc.log 2>&1
     ) || { tail -n 60 "$out/dc.log" >&2; exit 1; }

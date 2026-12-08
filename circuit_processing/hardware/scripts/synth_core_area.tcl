@@ -1,7 +1,6 @@
 set app     $::env(DC_APP)
 set variant $::env(DC_VARIANT)
 set top     "${app}_${variant}"
-set rtl     $::env(DC_RTL)
 set out     $::env(DC_OUT)
 set period  $::env(DC_PERIOD)
 
@@ -10,11 +9,19 @@ define_design_lib WORK -path "$out/WORK"
 set_app_var target_library [list $::env(DC_LIB)]
 set_app_var link_library [list * $::env(DC_LIB)]
 
-set sources [list "$rtl/common/evoapprox_units.sv"]
-if {$variant eq "processed" || $variant eq "flip_only"} {
-    lappend sources "$rtl/common/roi_position.sv"
+if {![info exists ::env(DC_SOURCES)] || [string trim $::env(DC_SOURCES)] eq ""} {
+    puts stderr "Missing DC_SOURCES; run through run_dc_core_area.sh and its RTL manifest"
+    exit 1
 }
-lappend sources "$rtl/$app/$variant.sv"
+# The launcher verifies hashes and passes this target's complete manifest list.
+# Splitting on newlines preserves spaces in project and RTL directory names.
+set sources [split $::env(DC_SOURCES) "\n"]
+foreach source $sources {
+    if {![file readable $source]} {
+        puts stderr "Cannot read RTL source: $source"
+        exit 1
+    }
+}
 if {![analyze -format sverilog -library WORK $sources]} { exit 1 }
 elaborate $top -library WORK
 current_design $top
