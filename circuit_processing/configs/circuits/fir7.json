@@ -1,0 +1,72 @@
+{
+  "schema": 2,
+  "name": "fir7",
+  "application": "c",
+  "source": "../../kernels/fir7.c",
+  "entry": "fir7_kernel",
+  "tile": [
+    1,
+    1
+  ],
+  "border": "replicate",
+  "interior_only": true,
+  "border_output": "input",
+  "inputs": [
+    {
+      "id": "p0",
+      "dy": 0,
+      "dx": -3
+    },
+    {
+      "id": "p1",
+      "dy": 0,
+      "dx": -2
+    },
+    {
+      "id": "p2",
+      "dy": 0,
+      "dx": -1
+    },
+    {
+      "id": "p3",
+      "dy": 0,
+      "dx": 0
+    },
+    {
+      "id": "p4",
+      "dy": 0,
+      "dx": 1
+    },
+    {
+      "id": "p5",
+      "dy": 0,
+      "dx": 2
+    },
+    {
+      "id": "p6",
+      "dy": 0,
+      "dx": 3
+    }
+  ],
+  "outputs": [
+    {
+      "dy": 0,
+      "dx": 0
+    }
+  ],
+  "baseline": [
+    {
+      "node": 0,
+      "unit": "5TE"
+    },
+    {
+      "node": 1,
+      "unit": "5TE"
+    },
+    {
+      "node": 2,
+      "unit": "5TE"
+    }
+  ],
+  "node_policy": "marked"
+}

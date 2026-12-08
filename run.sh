@@ -11,14 +11,26 @@ run="${RUN_DIR:-$root/circuit_processing/results/run_$(date +%Y%m%d_%H%M%S)}"
 prepare() {
     : "${ROI_RUN:?Set ROI_RUN to the completed ROI statistics directory}"
     [[ "$threshold" =~ ^([1-9]|[1-9][0-9]|100)$ ]] || { echo 'ROI_THRESHOLD must be an integer in 1..100' >&2; exit 1; }
+    local -a circuit_args=() app_names=()
+    if [[ -n "${CIRCUIT_APPS:-}" ]]; then
+        read -r -a app_names <<< "$CIRCUIT_APPS"
+        for app in "${app_names[@]}"; do
+            case "$app" in
+                gaussian7_mixed_approx|sobel7_mixed_approx|dct_shared|dwt97_shared|fir7|fft8) ;;
+                *) echo "Unsupported CIRCUIT_APPS entry: $app" >&2; exit 1 ;;
+            esac
+            circuit_args+=(--circuit "$root/circuit_processing/configs/circuits/$app.json")
+        done
+        ((${#app_names[@]})) || { echo 'CIRCUIT_APPS requires at least one name' >&2; exit 1; }
+    fi
     local source="${IMAGE_DIR:-$HOME/datasets/PASCAL-S/datasets/imgs/pascal}"
     test ! -e "$run" || { echo "Use a new RUN_DIR for prepare: $run" >&2; exit 1; }
     "$python" "$pipeline" roi-info --roi-run "$ROI_RUN" --threshold "$threshold"
     mkdir -p "$run"
     "$python" "$pipeline" images --source "$source" --start "$start" --count "$count" --output "$run/input_320"
-    "$python" "$pipeline" freeze --roi-run "$ROI_RUN" --threshold "$threshold" --baseline original --output "$run/original/frozen.json"
+    "$python" "$pipeline" freeze --roi-run "$ROI_RUN" --threshold "$threshold" --baseline original "${circuit_args[@]}" --output "$run/original/frozen.json"
     "$python" "$pipeline" freeze --roi-run "$ROI_RUN" --threshold "$threshold" --baseline changed \
-        --reference "$run/original/frozen.json" --output "$run/changed/frozen.json"
+        --reference "$run/original/frozen.json" "${circuit_args[@]}" --output "$run/changed/frozen.json"
     for family in original changed; do
         "$python" "$root/circuit_processing/hardware/scripts/generate_rtl.py" \
             --frozen "$run/$family/frozen.json" --output "$run/$family/rtl_320"
@@ -62,5 +74,6 @@ case "${1:-help}" in
         echo 'prepare/all require ROI_RUN; later stages require RUN_DIR.'
         echo 'IMAGE_START=1 IMAGE_COUNT=850; verification uses a new output folder each time.'
         echo 'ROI_THRESHOLD=85 by default; use ROI_THRESHOLD=90 for the two-pass RC 90% rectangle.'
+        echo 'CIRCUIT_APPS="fir7 fft8" selects only FIR/FFT for a new run; unset selects all six.'
         ;;
 esac

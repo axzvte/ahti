@@ -10,13 +10,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts'))
 from circuit_sources import load_profile
 from fixed_roi_pipeline import check_frozen, read_json, write_json
-from rtl_area import area_position_rtl, emit_area_stencil
+from rtl_area import area_position_rtl, area_rect_position_rtl, emit_area_stencil
+from rtl_fft import emit_fft8
 from rtl_shared_dct import emit_shared_dct
 from rtl_shared_dwt import emit_shared_dwt
 from rtl_units import generate_units
 
 PROFILES = dict(gaussian7='gaussian7_mixed_approx', sobel7='sobel7_mixed_approx',
-                dct_shared='dct_shared', dwt97_shared='dwt97_shared')
+                dct_shared='dct_shared', dwt97_shared='dwt97_shared', fir7='fir7', fft8='fft8')
 
 
 def semantic(profile):
@@ -33,7 +34,7 @@ def generate_bundle(output, config):
     check_frozen(config)
     selected = config['input_circuits']
     if not selected or not set(selected) <= set(PROFILES.values()):
-        raise ValueError('The RTL backend supports the four supplied source kernels')
+        raise ValueError('The RTL backend supports the six supplied source kernels')
     for name, profile in selected.items():
         current = load_profile(ROOT/f'configs/circuits/{name}.json')
         if semantic(profile) != semantic(current):
@@ -50,6 +51,8 @@ def generate_bundle(output, config):
 
     write('rtl/common/evoapprox_units.sv', generate_units(ROOT))
     write('rtl/common/roi_position.sv', area_position_rtl())
+    if 'fft8' in selected:
+        write('rtl/common/roi_rect_position.sv', area_rect_position_rtl())
     for app, name in PROFILES.items():
         if name not in selected:
             continue
@@ -63,6 +66,8 @@ def generate_bundle(output, config):
                 text = emit_shared_dct(ROOT, profile, choices, source_variant, config['bbox_half_open'])
             elif app == 'dwt97_shared':
                 text = emit_shared_dwt(ROOT, profile, choices, source_variant, config['bbox_half_open'])
+            elif app == 'fft8':
+                text = emit_fft8(ROOT, profile, choices, source_variant, config['bbox_half_open'])
             else:
                 text = emit_area_stencil(profile, choices, app, source_variant, config['bbox_half_open'])
             if variant == 'flip_only':
@@ -71,7 +76,8 @@ def generate_bundle(output, config):
             write(source, text)
             dependencies = ['rtl/common/evoapprox_units.sv']
             if source_variant == 'processed':
-                dependencies.append('rtl/common/roi_position.sv')
+                dependencies.append('rtl/common/roi_rect_position.sv' if app == 'fft8'
+                                    else 'rtl/common/roi_position.sv')
             targets.append(dict(application=app, version=variant, top=f'{app}_{variant}',
                                 sources=dependencies+[source]))
     manifest = dict(schema=1, targets=targets, sha256=digests,
@@ -79,6 +85,11 @@ def generate_bundle(output, config):
                     scope=dict(frame_size=[320,320], dct='forward DCT; software inverse is outside area scope',
                                dwt='forward plus inverse DWT', stencils='preassembled windows supplied externally',
                                control='counters, fixed ROI comparisons and flip control included'))
+    if 'fir7' in selected:
+        manifest['scope']['fir7'] = '7-tap horizontal FIR; preassembled windows supplied externally'
+    if 'fft8' in selected:
+        manifest['scope']['fft8'] = ('8-point forward radix-2 FFT on 1x8 pixel strips; '
+                                     'complex coefficients included; software inverse is outside area scope')
     write_json(output/'manifest.json', manifest)
     print(f'Generated {len(targets)} RTL tops: {output}')
 

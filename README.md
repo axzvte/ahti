@@ -1,6 +1,8 @@
 # 固定重要区域与近似电路处理
 
-工程保留 `roi_selection/` 和 `circuit_processing/` 两部分。前者用 U²-Net 与 RC 联合统计固定矩形。后者对高斯、Sobel、复用 DCT、复用 9/7 DWT 统一编码，先找零替换翻转配置，再按需要补偿，生成图片、PSNR、RTL 和 DC 面积。
+工程保留 `roi_selection/` 和 `circuit_processing/` 两部分。前者用 U²-Net 与 RC 联合统计固定矩形。后者对高斯、Sobel、复用 DCT、复用 9/7 DWT、7抽头FIR和8点FFT统一编码，先找零替换翻转配置，再按需要补偿，生成图片、PSNR、RTL 和 DC 面积。
+
+新增 [FIR与FFT运行说明](circuit_processing/FIR_FFT.md)。默认运行六个应用；设置 `CIRCUIT_APPS="fir7 fft8"` 可只运行这两个新增应用，沿用已有的两次RC统计，结果保存到新的实验目录。
 
 新增区域检测实验：**单次U²-Net / U²-Net＋RC / 两次U²-Net**，默认采用OpenCV Telea邻域修复遮掩主体，包含逐图与固定矩形评价、八格预览及断点继续。VSCode / WSL运行说明见 [两次U²-Net对照实验](roi_selection/DUAL_U2NET.md)。
 
@@ -26,7 +28,7 @@ approx_attack_validation_clean/
 └── circuit_processing/
     ├── app/                       通用 C++ IR 执行器
     ├── configs/                   当前基准、误差审计、面积表
-    ├── kernels/                   当前四个 C 内核
+    ├── kernels/                   当前六个 C 内核
     ├── scripts/                   编码、分析、验证、Excel
     ├── hardware/scripts/          固定尺寸 RTL、串行 DC、面积汇总
     ├── include/

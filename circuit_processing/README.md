@@ -1,6 +1,6 @@
 # 电路分析与固定配置
 
-当前四个应用是 7×7 高斯、7×7 Sobel、复用 8×8 DCT 与复用 9/7 DWT。它们使用同一个 C 编码器、误差传播器和基准优先选择器。
+当前六个应用是 7×7 高斯、7×7 Sobel、复用 8×8 DCT、复用 9/7 DWT、7抽头FIR与8点FFT。它们使用同一个 C 编码器、误差传播器和基准优先选择器。新增应用参数、面积边界和单独运行命令见 [FIR与FFT](FIR_FFT.md)。
 
 C 内核通过 AST 编码成有类型的标量 SSA 图。`id` 对应展开运算实例，`unit_node` 对应可复用的加法器组。图片用于后续验证。
 
@@ -12,8 +12,8 @@ C 内核通过 AST 编码成有类型的标量 SSA 图。`id` 对应展开运算
 
 | 文件 | 职责 |
 |---|---|
-| `configs/circuits/*.json` | 当前四个 C 接口与原基准 |
-| `kernels/*.c` | 四个算术内核 |
+| `configs/circuits/*.json` | 当前六个 C 接口与原基准 |
+| `kernels/*.c` | 六个算术内核 |
 | `scripts/c_kernel_encoder.py` | AST 展开与节点连接 |
 | `scripts/circuit_sources.py` | 加载 C 接口或 IR |
 | `scripts/circuit_ir.py` | 结构校验、范围、误差传播 |
@@ -34,7 +34,7 @@ python circuit_processing/scripts/fixed_roi_pipeline.py --help
 python circuit_processing/scripts/fixed_roi_pipeline.py encode-c --help
 ```
 
-原/新两组由 `freeze --baseline original` 和 `freeze --baseline changed --reference 原配置` 生成。`--circuit` 可重复指定 C 描述或 IR。软件使用通用执行器，RTL 当前映射随附的四个内核。
+原/新两组由 `freeze --baseline original` 和 `freeze --baseline changed --reference 原配置` 生成。`--circuit` 可重复指定 C 描述或 IR。软件使用通用执行器，RTL 当前映射随附的六个内核。`run.sh`支持 `CIRCUIT_APPS="fir7 fft8"` 选择子集；未设置时选择全部六个。
 
 ROI输入支持旧的U²-Net＋RC联合统计，以及 `dual_rc_experiment.py`生成的两次RC统计。后者从 `protocol.json`的参数读取图像数，并从 `frequencies/dual_rc_count.npy`核对指定阈值与外接矩形，避免误用单次RC、其他阈值或可视化目录。两套冻结配置记录相同的 `roi_source`来源信息。
 
@@ -49,4 +49,4 @@ python circuit_processing/scripts/fixed_roi_pipeline.py roi-info \
 
 接入验证可运行 `python -m unittest discover -s circuit_processing/tests -v`，检查90%计数/坐标、旧输入兼容、异常数据拒绝，以及运行脚本对两套基准的阈值传递。
 
-高斯与 Sobel 由外部供给窗口。DCT 复用一个一维前向核心，含行缓存、系数寄存器和 16 周期调度，逆变换用于软件验证。DWT 固定点提升核心包含正逆变换、块缓存和 1,152 周期调度。完整运行步骤见根目录 README。
+高斯、Sobel与FIR由外部供给窗口。DCT 复用一个一维前向核心，含行缓存、系数寄存器和 16 周期调度，逆变换用于软件验证。DWT 固定点提升核心包含正逆变换、块缓存和 1,152 周期调度。FFT是组合的8点正向核心，输入由外部打包为1×8条带，输出复数系数；精确逆变换仅用于图像评价。各应用的新增坐标计数、ROI判断和翻转控制均计入综合。完整运行步骤见根目录 README。

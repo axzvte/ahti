@@ -45,6 +45,35 @@ roi_position #(.STEP({step})) position(
 """
 
 
+def area_rect_position_rtl():
+    """Separate axis steps for rectangular tiles; existing square tops stay unchanged."""
+    return f"""// Rectangular-tile frame position; advances only on accepted input.
+module roi_rect_position #(
+  parameter integer STEP_X=8, STEP_Y=1
+)(
+  input wire clk,rst_n,frame_start,advance,
+  output reg active,
+  output reg [$clog2({FRAME_SIDE}/STEP_X)-1:0] x,
+  output reg [$clog2({FRAME_SIDE}/STEP_Y)-1:0] y
+);
+localparam integer LAST_X={FRAME_SIDE}/STEP_X-1;
+localparam integer LAST_Y={FRAME_SIDE}/STEP_Y-1;
+always @(posedge clk or negedge rst_n) begin
+  if(!rst_n) begin active<=0; x<=0; y<=0; end
+  else if(frame_start) begin active<=1; x<=0; y<=0; end
+  else if(advance && active) begin
+    if(x!=LAST_X) x<=x+1'b1;
+    else begin
+      x<=0;
+      if(y!=LAST_Y) y<=y+1'b1;
+      else active<=0;
+    end
+  end
+end
+endmodule
+"""
+
+
 def area_roi_test(bbox, step):
     """Convert half-open pixel bounds to indices of fully contained samples."""
     left, top, right, bottom = bbox

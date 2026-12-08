@@ -1,0 +1,285 @@
+{
+  "schema": 2,
+  "name": "fft8",
+  "application": "c",
+  "source": "../../kernels/fft8.c",
+  "entry": "fft8_kernel",
+  "tile": [
+    1,
+    8
+  ],
+  "border": "replicate",
+  "interior_only": false,
+  "border_output": "input",
+  "inputs": [
+    {
+      "id": "p0",
+      "dy": 0,
+      "dx": 0
+    },
+    {
+      "id": "p1",
+      "dy": 0,
+      "dx": 1
+    },
+    {
+      "id": "p2",
+      "dy": 0,
+      "dx": 2
+    },
+    {
+      "id": "p3",
+      "dy": 0,
+      "dx": 3
+    },
+    {
+      "id": "p4",
+      "dy": 0,
+      "dx": 4
+    },
+    {
+      "id": "p5",
+      "dy": 0,
+      "dx": 5
+    },
+    {
+      "id": "p6",
+      "dy": 0,
+      "dx": 6
+    },
+    {
+      "id": "p7",
+      "dy": 0,
+      "dx": 7
+    }
+  ],
+  "outputs": [
+    {
+      "dy": 0,
+      "dx": 0
+    },
+    {
+      "dy": 0,
+      "dx": 1
+    },
+    {
+      "dy": 0,
+      "dx": 2
+    },
+    {
+      "dy": 0,
+      "dx": 3
+    },
+    {
+      "dy": 0,
+      "dx": 4
+    },
+    {
+      "dy": 0,
+      "dx": 5
+    },
+    {
+      "dy": 0,
+      "dx": 6
+    },
+    {
+      "dy": 0,
+      "dx": 7
+    }
+  ],
+  "baseline": [
+    {
+      "node": 0,
+      "unit": "5QC"
+    },
+    {
+      "node": 1,
+      "unit": "exact"
+    },
+    {
+      "node": 2,
+      "unit": "5QC"
+    },
+    {
+      "node": 3,
+      "unit": "exact"
+    },
+    {
+      "node": 4,
+      "unit": "5QC"
+    },
+    {
+      "node": 5,
+      "unit": "exact"
+    },
+    {
+      "node": 6,
+      "unit": "5QC"
+    },
+    {
+      "node": 7,
+      "unit": "exact"
+    },
+    {
+      "node": 8,
+      "unit": "5QC"
+    },
+    {
+      "node": 9,
+      "unit": "exact"
+    },
+    {
+      "node": 10,
+      "unit": "5QC"
+    },
+    {
+      "node": 11,
+      "unit": "exact"
+    },
+    {
+      "node": 12,
+      "unit": "5QC"
+    },
+    {
+      "node": 13,
+      "unit": "exact"
+    },
+    {
+      "node": 14,
+      "unit": "5QC"
+    },
+    {
+      "node": 15,
+      "unit": "exact"
+    },
+    {
+      "node": 16,
+      "unit": "5QC"
+    },
+    {
+      "node": 17,
+      "unit": "exact"
+    },
+    {
+      "node": 18,
+      "unit": "5QC"
+    },
+    {
+      "node": 19,
+      "unit": "exact"
+    },
+    {
+      "node": 20,
+      "unit": "5QC"
+    },
+    {
+      "node": 21,
+      "unit": "exact"
+    },
+    {
+      "node": 22,
+      "unit": "5QC"
+    },
+    {
+      "node": 23,
+      "unit": "exact"
+    },
+    {
+      "node": 24,
+      "unit": "5QC"
+    },
+    {
+      "node": 25,
+      "unit": "exact"
+    },
+    {
+      "node": 26,
+      "unit": "5QC"
+    },
+    {
+      "node": 27,
+      "unit": "exact"
+    },
+    {
+      "node": 28,
+      "unit": "5QC"
+    },
+    {
+      "node": 29,
+      "unit": "exact"
+    },
+    {
+      "node": 30,
+      "unit": "5QC"
+    },
+    {
+      "node": 31,
+      "unit": "exact"
+    },
+    {
+      "node": 32,
+      "unit": "5QC"
+    },
+    {
+      "node": 33,
+      "unit": "exact"
+    },
+    {
+      "node": 34,
+      "unit": "5QC"
+    },
+    {
+      "node": 35,
+      "unit": "exact"
+    },
+    {
+      "node": 36,
+      "unit": "5QC"
+    },
+    {
+      "node": 37,
+      "unit": "exact"
+    },
+    {
+      "node": 38,
+      "unit": "5QC"
+    },
+    {
+      "node": 39,
+      "unit": "exact"
+    },
+    {
+      "node": 40,
+      "unit": "5QC"
+    },
+    {
+      "node": 41,
+      "unit": "exact"
+    },
+    {
+      "node": 42,
+      "unit": "5QC"
+    },
+    {
+      "node": 43,
+      "unit": "exact"
+    },
+    {
+      "node": 44,
+      "unit": "5QC"
+    },
+    {
+      "node": 45,
+      "unit": "exact"
+    },
+    {
+      "node": 46,
+      "unit": "5QC"
+    },
+    {
+      "node": 47,
+      "unit": "exact"
+    }
+  ],
+  "node_policy": "marked"
+}

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class RunnerThresholdTests(unittest.TestCase):
-    def run_prepare(self, root, threshold):
+    def run_prepare(self, root, threshold, apps=None):
         recorder = root / 'python_recorder'
         recorder.write_text(f'#!{sys.executable}\n' + '''import json, os, sys
 with open(os.environ['CALL_LOG'], 'a') as output:
@@ -22,8 +22,31 @@ with open(os.environ['CALL_LOG'], 'a') as output:
         env = dict(os.environ, PYTHON_BIN=str(recorder), CALL_LOG=str(root / 'calls.jsonl'),
                    ROI_RUN=str(root / 'source'), ROI_THRESHOLD=threshold,
                    RUN_DIR=str(root / 'run'), IMAGE_COUNT='850')
+        env.pop('CIRCUIT_APPS', None)
+        if apps is not None:
+            env['CIRCUIT_APPS'] = apps
         return subprocess.run(['bash', str(ROOT / 'run.sh'), 'prepare'], env=env,
                               capture_output=True, text=True)
+
+    def test_fir_fft_subset_is_forwarded_to_both_freezes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = self.run_prepare(root, '90', 'fir7 fft8')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            calls = [json.loads(line) for line in (root/'calls.jsonl').read_text().splitlines()]
+            freezes = [args for args in calls if len(args)>1 and args[1]=='freeze']
+            self.assertEqual(len(freezes),2)
+            for args in freezes:
+                circuits = [args[i+1] for i,value in enumerate(args) if value=='--circuit']
+                self.assertEqual([Path(path).stem for path in circuits],['fir7','fft8'])
+
+    def test_unknown_application_stops_before_preparing_images(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = self.run_prepare(root, '90', 'fir7 typo')
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn('Unsupported CIRCUIT_APPS',result.stderr)
+            self.assertFalse((root/'calls.jsonl').exists())
 
     def test_90_reaches_validation_and_both_original_and_changed_freezes(self):
         with tempfile.TemporaryDirectory() as tmp:

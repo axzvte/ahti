@@ -8,6 +8,8 @@
   "kernels/circuit_intrinsics.h": "613ceb0a81754f087e5f8377b5d67dd584fa7cb872e817638e39a393418e37e3",
   "kernels/dct.c": "6ee3510bda63a902bfbaf4cab394ae297ae09c592e1a1276f18fbddfafe0bf3a",
   "kernels/dwt97.c": "d21d73ff597799f19941a7617aa0473c66d78a856191cd9808a05450474589d5",
+  "kernels/fft8.c": "388da5a628d88053e888833d1ece4909a7b363fdfddb388ba05d34e217238516",
+  "kernels/fir7.c": "e42ac06e4f639e4dbebc898cf8fdbf9dd0e57a4e9e11a7703e03f237c1c66a74",
   "kernels/gaussian7.c": "281bf3fafefd2bd3838b33d6072b2c69d9d1cbab45ce6c8ab984dda8ed02da8f",
   "kernels/sobel7.c": "94d9638bf2cb26cfd153fc68b4c2c48c37004596d1d8c324ac5c9ae63db02400",
   "src/approximate/evoapprox_adapter.cpp": "e162f5999827d0aa14bf6f74626d644338bba9d3e19390d7b0f3f7db57168116",

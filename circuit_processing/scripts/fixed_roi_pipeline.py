@@ -19,7 +19,8 @@ from excel_report import export_psnr_workbook, export_results_directory
 from roi_input import load_roi_rectangle
 
 ROOT = Path(__file__).resolve().parents[1]
-APPS = ('gaussian7_mixed_approx', 'sobel7_mixed_approx', 'dct_shared', 'dwt97_shared')
+APPS = ('gaussian7_mixed_approx', 'sobel7_mixed_approx', 'dct_shared', 'dwt97_shared',
+        'fir7', 'fft8')
 PEAK_SQUARED = 255**2
 
 
