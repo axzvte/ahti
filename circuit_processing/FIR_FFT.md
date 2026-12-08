@@ -42,13 +42,13 @@ bash run.sh dc-original && bash run.sh dc-changed
 
 若先试20张，只需在创建新目录前设置 `IMAGE_COUNT=20`；ROI依然来自850张的已有统计。`prepare`需要新的 `RUN_DIR`。加入新源码后，旧冻结文件的源指纹会失效，因此不要在旧结果目录中覆盖冻结文件；旧图片、Excel与面积报告仍可查看。
 
-不设置子集时，新实验默认包含全部六个应用：
+不设置子集时，新实验默认包含全部九个应用：
 
 ```bash
 unset CIRCUIT_APPS
 ```
 
-`CIRCUIT_APPS`仅影响新实验的配置生成；后续验证与综合读取该实验自己的冻结文件和RTL清单。可用名称是 `gaussian7_mixed_approx sobel7_mixed_approx dct_shared dwt97_shared fir7 fft8`。
+`CIRCUIT_APPS`仅影响新实验的配置生成；后续验证与综合读取该实验自己的冻结文件和RTL清单。可用名称是 `gaussian7_mixed_approx sobel7_mixed_approx dct_shared dwt97_shared fir7 fft8 fir16 conv3 matmul2`。
 
 ## 输出与面积范围
 

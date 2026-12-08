@@ -11,7 +11,7 @@ import sys
 
 LIMIT = 2**40
 UNITS = {'exact', '5QC', '5QT', '5L8', '5RP', '5TE', '5PD', '5PN', '5SB', '5Z0'}
-OPS = {'add': 2, 'sub': 2, 'scale': 1, 'abs': 1, 'shift': 1,
+OPS = {'add': 2, 'sub': 2, 'mul': 2, 'scale': 1, 'abs': 1, 'shift': 1,
        'round_shift': 1, 'round_even': 1, 'trunc': 1, 'clamp': 1}
 
 
@@ -78,6 +78,8 @@ def _validate_structure(profile):
             raise ValueError(f'Operation requires explicit signed 32/64-bit type: {name}')
         if kind == 'scale' and not _number(op.get('factor')):
             raise ValueError('Invalid scale factor')
+        if kind == 'mul' and (not op['integer'] or not all(arg_integer)):
+            raise ValueError('Runtime multiplication requires signed integer operands and output')
         if kind in ('shift', 'round_shift'):
             _int(op.get('bits'), 'shift bits', 0, 63)
             if not arg_integer[0] or not op['integer']:
@@ -179,6 +181,14 @@ def _analyze(profile, replacements, unit_bounds, flip, details=False):
                     return result(reason=f'approximate operand outside signed 12-bit range at {name}')
                 low, high, local = _unit_bound(unit, unit_bounds)
             lo, hi, error = lo+ol+low, hi+oh+high, error+oe+local
+        elif kind == 'mul':
+            ol, oh, oe, oi = args[1]
+            products = (lo*ol, lo*oh, hi*ol, hi*oh)
+            # State intervals enclose the perturbed execution. The cross term
+            # also covers the possible difference between exact and perturbed
+            # operand magnitudes; do not use a linear certificate for this.
+            error = max(abs(lo),abs(hi))*oe + max(abs(ol),abs(oh))*error + error*oe
+            lo, hi = min(products), max(products)
         elif kind == 'scale':
             factor = op['factor']
             lo, hi, error = min(lo*factor, hi*factor), max(lo*factor, hi*factor), error*abs(factor)
@@ -257,6 +267,10 @@ def _transfer_gains(profile):
     except ImportError:
         zero = lambda: [0.0]*count
     gains = {}
+    ranges = (_analyze(profile, {item['node'] for item in profile['baseline']}, {}, None,
+                       details=True)['state'] if any(op['op']=='mul' for op in ir['operations']) else {})
+    def magnitude(arg):
+        return max(abs(ranges[arg][0]),abs(ranges[arg][1])) if isinstance(arg,str) else abs(arg)
     for index, output in enumerate(ir['outputs']):
         name = output['value']
         if isinstance(name, str):
@@ -264,11 +278,12 @@ def _transfer_gains(profile):
     for op in reversed(ir['operations']):
         gain = gains.setdefault(op['id'], zero())
         factor = abs(op['factor']) if op['op'] == 'scale' else 2.0**(-op['bits']) if op['op'] in ('shift', 'round_shift') else 1
-        for arg in op['args']:
+        for position, arg in enumerate(op['args']):
             if isinstance(arg, str):
                 target = gains.setdefault(arg, zero())
+                local = magnitude(op['args'][1-position]) if op['op']=='mul' else factor
                 for index in range(count):
-                    target[index] += gain[index]*factor
+                    target[index] += gain[index]*local
     return gains
 
 

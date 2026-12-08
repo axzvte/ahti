@@ -15,7 +15,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 TCLSH = shutil.which('tclsh')
-APPLICATIONS = ('gaussian7','sobel7','dct_shared','dwt97_shared','fir7','fft8')
+APPLICATIONS = ('gaussian7','sobel7','dct_shared','dwt97_shared','fir7','fft8','fir16','conv3','matmul2')
 
 HARNESS = r'''
 proc define_design_lib {args} {}
@@ -127,11 +127,11 @@ class DcSourceTests(unittest.TestCase):
                 current.append(line)
         return result
 
-    def test_real_bash_and_tcl_load_the_manifest_for_all_six_apps(self):
+    def test_real_bash_and_tcl_load_the_manifest_for_all_nine_apps(self):
         process = self.run_loader()
         self.assertEqual(process.returncode,0,process.stdout+process.stderr)
         actual = self.records()
-        self.assertEqual(len(actual),18)
+        self.assertEqual(len(actual),27)
         for target in self.manifest['targets']:
             expected = [str(self.bundle/path) for path in target['sources']]
             self.assertEqual(actual[target['application'],target['version']],expected)

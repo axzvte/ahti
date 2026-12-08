@@ -24,7 +24,7 @@ void save(const std::filesystem::path& directory, const char* name, const cv::Ma
 int main(int argc, char** argv) {
     try {
         if (argc == 2 && std::string(argv[1]) == "--capabilities") {
-            std::cout << "{\"circuit_ir\":1,\"approximate_replacements\":1}\n";
+            std::cout << "{\"circuit_ir\":1,\"approximate_replacements\":1,\"integer_multiply\":1}\n";
             return 0;
         }
         if (argc < 12 || std::string(argv[1]) != "ir" || std::string(argv[argc-2]) != "--circuit")

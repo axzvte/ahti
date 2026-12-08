@@ -77,6 +77,7 @@ def emit_graph(profile, module, exact_nodes, flip_site=None, flip_bit=0, *, unit
         else:
             if kind=='add': expression=f'{a} + {b}'
             elif kind=='sub': expression=f'{a} - {b}'
+            elif kind=='mul': expression=f'{a} * {b}'
             elif kind=='scale': expression=f'{a} * ({literal(op["factor"],width)})'
             elif kind=='abs': expression=f'({a} < {literal(0,width)}) ? -({a}) : {a}'
             elif kind=='shift': expression=f'{a} >>> {op["bits"]}'

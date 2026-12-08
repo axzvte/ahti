@@ -1,14 +1,17 @@
 # 固定重要区域与近似电路处理
 
-工程保留 `roi_selection/` 和 `circuit_processing/` 两部分。前者用 U²-Net 与 RC 联合统计固定矩形。后者对高斯、Sobel、复用 DCT、复用 9/7 DWT、7抽头FIR和8点FFT统一编码，先找零替换翻转配置，再按需要补偿，生成图片、PSNR、RTL 和 DC 面积。
+工程保留 `roi_selection/` 和 `circuit_processing/` 两部分。前者用 U²-Net 与 RC 联合统计固定矩形。后者对高斯、Sobel、复用 DCT、复用 9/7 DWT、7抽头FIR、8点FFT、FIR16、3×3卷积和2×2矩阵乘法统一编码，先找零替换翻转配置，再按需要补偿，生成图片、PSNR、RTL 和 DC 面积。
 
-新增 [FIR与FFT运行说明](circuit_processing/FIR_FFT.md)。默认运行六个应用；设置 `CIRCUIT_APPS="fir7 fft8"` 可只运行这两个新增应用，沿用已有的两次RC统计，结果保存到新的实验目录。
+新增 [FIR与FFT运行说明](circuit_processing/FIR_FFT.md)。默认运行九个应用；设置 `CIRCUIT_APPS="fir7 fft8"` 可只运行这两个新增应用，沿用已有的两次RC统计，结果保存到新的实验目录。
 
 新增区域检测实验：**单次U²-Net / U²-Net＋RC / 两次U²-Net**，默认采用OpenCV Telea邻域修复遮掩主体，包含逐图与固定矩形评价、八格预览及断点继续。VSCode / WSL运行说明见 [两次U²-Net对照实验](roi_selection/DUAL_U2NET.md)。
 
 850张实验完成后，可运行 `roi_selection/visualize_fixed_regions.py`，直接读取两次并集的已保存计数，查看80%—90%各频率阈值的高频像素、固定矩形及原图覆盖；同时生成PNG对比图和本地HTML交互页面，无需重跑模型。命令见 [固定区域可视化](roi_selection/DUAL_U2NET.md#6-不同频率阈值的固定区域可视化)。
 
 新增 [两次RC实验](roi_selection/DUAL_RC.md)：原图分割一次，第二轮从候选和比较参考中排除首次区域后重新计算，无需图像填充、修复或模型权重。提供20张/850张运行、八格预览、物体与眼动评价、断点继续及各频率阈值的固定区域可视化。
+
+
+新增 [FIR16、卷积和矩阵乘法说明](circuit_processing/BENCHMARK_APPS.md)。设置 `CIRCUIT_APPS="fir16 conv3 matmul2"` 可只运行这三项；矩阵乘法使用运行时双输入矩阵，更新后需要重新编译C++验证器。
 
 输入图像离线统一为 320×320。ROI 统计使用原图和原尺寸掩膜，再映射到 320×320。RTL 使用固定坐标计数器。
 
@@ -28,7 +31,7 @@ approx_attack_validation_clean/
 └── circuit_processing/
     ├── app/                       通用 C++ IR 执行器
     ├── configs/                   当前基准、误差审计、面积表
-    ├── kernels/                   当前六个 C 内核
+    ├── kernels/                   当前九个 C 内核
     ├── scripts/                   编码、分析、验证、Excel
     ├── hardware/scripts/          固定尺寸 RTL、串行 DC、面积汇总
     ├── include/

@@ -1,6 +1,6 @@
 # 电路分析与固定配置
 
-当前六个应用是 7×7 高斯、7×7 Sobel、复用 8×8 DCT、复用 9/7 DWT、7抽头FIR与8点FFT。它们使用同一个 C 编码器、误差传播器和基准优先选择器。新增应用参数、面积边界和单独运行命令见 [FIR与FFT](FIR_FFT.md)。
+当前九个应用是 7×7 高斯、7×7 Sobel、复用 8×8 DCT、复用 9/7 DWT、7抽头FIR、8点FFT、16抽头FIR、3×3卷积与2×2矩阵乘法。它们使用同一个 C 编码器、误差传播器和基准优先选择器。新增应用参数、面积边界和单独运行命令见 [FIR与FFT](FIR_FFT.md)。
 
 C 内核通过 AST 编码成有类型的标量 SSA 图。`id` 对应展开运算实例，`unit_node` 对应可复用的加法器组。图片用于后续验证。
 
@@ -8,12 +8,12 @@ C 内核通过 AST 编码成有类型的标量 SSA 图。`id` 对应展开运算
 
 零替换未在预算内认证时，按误差降低和单元面积代价逐步尝试低误差近似单元或精确单元，只接受降低全图误差上界的替换。候选与分析次数均有上限，不枚举全部组合，也不声明全局最优。未认证和实测超标分别记录。
 
-操作数限制为有符号 12 位，近似加法器输出为有符号 13 位。第 0 至 11 位可用 XOR 翻转。完整块落入 ROI 时才开启翻转，补偿单元在全图生效。
+近似加法器的操作数限制为有符号 12 位，输出为有符号 13 位；其他精确运算使用声明的有符号32/64位并进行范围认证。第 0 至 11 位可用 XOR 翻转。完整块落入 ROI 时才开启翻转，补偿单元在全图生效。
 
 | 文件 | 职责 |
 |---|---|
-| `configs/circuits/*.json` | 当前六个 C 接口与原基准 |
-| `kernels/*.c` | 六个算术内核 |
+| `configs/circuits/*.json` | 当前九个 C 接口与原基准 |
+| `kernels/*.c` | 九个算术内核 |
 | `scripts/c_kernel_encoder.py` | AST 展开与节点连接 |
 | `scripts/circuit_sources.py` | 加载 C 接口或 IR |
 | `scripts/circuit_ir.py` | 结构校验、范围、误差传播 |
@@ -34,7 +34,7 @@ python circuit_processing/scripts/fixed_roi_pipeline.py --help
 python circuit_processing/scripts/fixed_roi_pipeline.py encode-c --help
 ```
 
-原/新两组由 `freeze --baseline original` 和 `freeze --baseline changed --reference 原配置` 生成。`--circuit` 可重复指定 C 描述或 IR。软件使用通用执行器，RTL 当前映射随附的六个内核。`run.sh`支持 `CIRCUIT_APPS="fir7 fft8"` 选择子集；未设置时选择全部六个。
+原/新两组由 `freeze --baseline original` 和 `freeze --baseline changed --reference 原配置` 生成。`--circuit` 可重复指定 C 描述或 IR。软件使用通用执行器，RTL 当前映射随附的九个内核。`run.sh`支持 `CIRCUIT_APPS="fir7 fft8"` 选择子集；未设置时选择全部九个。
 
 ROI输入支持旧的U²-Net＋RC联合统计，以及 `dual_rc_experiment.py`生成的两次RC统计。后者从 `protocol.json`的参数读取图像数，并从 `frequencies/dual_rc_count.npy`核对指定阈值与外接矩形，避免误用单次RC、其他阈值或可视化目录。两套冻结配置记录相同的 `roi_source`来源信息。
 
@@ -50,3 +50,5 @@ python circuit_processing/scripts/fixed_roi_pipeline.py roi-info \
 接入验证可运行 `python -m unittest discover -s circuit_processing/tests -v`，检查90%计数/坐标、旧输入兼容、异常数据拒绝，以及运行脚本对两套基准的阈值传递。
 
 高斯、Sobel与FIR由外部供给窗口。DCT 复用一个一维前向核心，含行缓存、系数寄存器和 16 周期调度，逆变换用于软件验证。DWT 固定点提升核心包含正逆变换、块缓存和 1,152 周期调度。FFT是组合的8点正向核心，输入由外部打包为1×8条带，输出复数系数；精确逆变换仅用于图像评价。各应用的新增坐标计数、ROI判断和翻转控制均计入综合。完整运行步骤见根目录 README。
+
+FIR16、3×3卷积与2×2矩阵乘法见 [新基准应用](BENCHMARK_APPS.md)。矩阵乘法增加有符号整数动态乘法IR，需重新编译验证器；乘法保持精确，近似替换仍作用于加法组。矩阵输出按2×2块定位，整个块位于ROI时才翻转。新增应用的乘加节点数是综合前的算术图计数，常数优化和硬件复用之后的单元数与面积由DC给出。

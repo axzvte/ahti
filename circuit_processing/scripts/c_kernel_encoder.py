@@ -142,7 +142,9 @@ class Encoder:
             return self.emit('add' if op == '+' else 'sub', [x,y], node, **extra)
         if op == '*':
             if isinstance(a, str) and isinstance(b, str):
-                self.fail(node, 'runtime multiplication requires a constant operand')
+                if not x.integer or not y.integer:
+                    self.fail(node, 'runtime multiplication requires signed integer operands')
+                return self.emit('mul', [x,y], node)
             factor, arg = (a,y) if not isinstance(a,str) else (b,x)
             return self.emit('scale', [arg], node, integer=x.integer and y.integer, factor=factor)
         if op in ('<<','>>') and x.integer and y.integer:

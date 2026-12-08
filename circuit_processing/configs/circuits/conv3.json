@@ -1,0 +1,102 @@
+{
+  "schema": 2,
+  "name": "conv3",
+  "application": "c",
+  "source": "../../kernels/conv3.c",
+  "entry": "conv3_kernel",
+  "tile": [
+    1,
+    1
+  ],
+  "border": "replicate",
+  "interior_only": true,
+  "border_output": "input",
+  "inputs": [
+    {
+      "id": "p0",
+      "dy": -1,
+      "dx": -1
+    },
+    {
+      "id": "p1",
+      "dy": -1,
+      "dx": 0
+    },
+    {
+      "id": "p2",
+      "dy": -1,
+      "dx": 1
+    },
+    {
+      "id": "p3",
+      "dy": 0,
+      "dx": -1
+    },
+    {
+      "id": "p4",
+      "dy": 0,
+      "dx": 0
+    },
+    {
+      "id": "p5",
+      "dy": 0,
+      "dx": 1
+    },
+    {
+      "id": "p6",
+      "dy": 1,
+      "dx": -1
+    },
+    {
+      "id": "p7",
+      "dy": 1,
+      "dx": 0
+    },
+    {
+      "id": "p8",
+      "dy": 1,
+      "dx": 1
+    }
+  ],
+  "outputs": [
+    {
+      "dy": 0,
+      "dx": 0
+    }
+  ],
+  "baseline": [
+    {
+      "node": 0,
+      "unit": "5QC"
+    },
+    {
+      "node": 1,
+      "unit": "5QC"
+    },
+    {
+      "node": 2,
+      "unit": "5QC"
+    },
+    {
+      "node": 3,
+      "unit": "5QC"
+    },
+    {
+      "node": 4,
+      "unit": "5QC"
+    },
+    {
+      "node": 5,
+      "unit": "5QC"
+    },
+    {
+      "node": 6,
+      "unit": "exact"
+    },
+    {
+      "node": 7,
+      "unit": "exact"
+    }
+  ],
+  "node_policy": "marked"
+}

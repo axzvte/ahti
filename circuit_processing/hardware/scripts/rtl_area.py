@@ -123,3 +123,40 @@ endmodule
 """
 
 
+def emit_area_square_tile(profile, plan, app, version, bbox):
+    """Parallel byte outputs for square tiles, with the same accepted-frame counter."""
+    height, width = profile['ir']['tile']
+    if height != width or width <= 1 or FRAME_SIDE % width:
+        raise ValueError('Square tile must divide the fixed frame')
+    top = f'{app}_{version}'
+    processed = version == 'processed'
+    core = emit_graph(profile, top+'_core', plan['exact_nodes'] if processed else [],
+                      plan['node'] if processed else None, plan['bit'],
+                      unit_replacements=plan.get('unit_replacements', ()) if processed else ())
+    ports = control = ''
+    enable = "1'b0"
+    if processed:
+        ports = ' input wire clk,rst_n,frame_start,in_valid,\n output wire in_ready,\n'
+        control = f'''wire accept=in_valid && in_ready;
+{area_position(width)}assign in_ready=active && rst_n && !frame_start;
+wire flip_enable=accept && ({area_roi_test(bbox,width)});
+'''
+        enable = 'flip_enable'
+    inputs = profile['ir']['inputs']
+    outputs = profile['ir']['outputs']
+    declarations = ''.join(f'wire signed [31:0] core_pixel_{i};\n' for i in range(len(outputs)))
+    connections = [f'.{item["id"]}($signed({{24\'d0,samples[{8*i} +: 8]}}))'
+                   for i,item in enumerate(inputs)]
+    connections += [f'.y{i}(core_pixel_{i})' for i in range(len(outputs))]
+    assignments = ''.join(f'assign pixels[{8*i} +: 8]=core_pixel_{i}[7:0];\n'
+                          for i in range(len(outputs)))
+    return core+f'''
+// Preassembled input samples; outputs are row-major bytes of one tile.
+module {top}(
+{ports} input wire [{8*len(inputs)-1}:0] samples,
+ output wire [{8*len(outputs)-1}:0] pixels
+);
+{control}{declarations}{top}_core arithmetic(.flip_enable({enable}),
+ '''+',\n '.join(connections)+f''');
+{assignments}endmodule
+'''

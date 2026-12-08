@@ -48,6 +48,18 @@ with open(os.environ['CALL_LOG'], 'a') as output:
             self.assertIn('Unsupported CIRCUIT_APPS',result.stderr)
             self.assertFalse((root/'calls.jsonl').exists())
 
+    def test_new_benchmark_subset_reaches_both_freezes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = self.run_prepare(root,'90','fir16 conv3 matmul2')
+            self.assertEqual(result.returncode,0,result.stderr)
+            calls = [json.loads(line) for line in (root/'calls.jsonl').read_text().splitlines()]
+            freezes = [args for args in calls if len(args)>1 and args[1]=='freeze']
+            self.assertEqual(len(freezes),2)
+            for args in freezes:
+                paths = [args[i+1] for i,value in enumerate(args) if value=='--circuit']
+                self.assertEqual([Path(path).stem for path in paths],['fir16','conv3','matmul2'])
+
     def test_90_reaches_validation_and_both_original_and_changed_freezes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

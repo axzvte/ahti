@@ -5,7 +5,7 @@ import math
 from dataclasses import dataclass
 from fractions import Fraction
 
-from circuit_ir import _validate_structure
+from circuit_ir import _validate_structure, _analyze
 
 
 LINEAR = {'add', 'sub', 'scale'}
@@ -221,6 +221,7 @@ def signed_response(profile, site):
     """Nominal signed output vector for a unit perturbation at an internal site."""
     ir = profile['ir']
     response = {}
+    ranges = None
     for op in ir['operations']:
         name, kind, args = op['id'], op['op'], op['args']
         value = response.get(args[0], 0.0)
@@ -230,6 +231,18 @@ def signed_response(profile, site):
             value -= response.get(args[1], 0.0)
         elif kind == 'scale':
             value *= op['factor']
+        elif kind == 'mul':
+            other = response.get(args[1], 0.0)
+            if value or other:
+                if ranges is None:
+                    ranges = _analyze(profile, {item['node'] for item in profile['baseline']},
+                                      {}, None, details=True)['state']
+                def midpoint(arg):
+                    return (ranges[arg][0]+ranges[arg][1])/2 if isinstance(arg,str) else arg
+                # A midpoint derivative is only a candidate ranking heuristic.
+                value = midpoint(args[1])*value + midpoint(args[0])*other
+            else:
+                value = 0.0
         elif kind in ('shift', 'round_shift'):
             value = math.ldexp(value, -op['bits'])
         # Treat quantization, clipping and absolute value as transparent for ranking.
@@ -261,6 +274,10 @@ def correlated_flip_rms(profile, replacements, unit_wce, flip, state):
             gain = Fraction(op['factor'])
             center *= gain
             radius *= abs(gain)
+        elif kind == 'mul':
+            if any((center,radius)) or any(errors.get(args[1],empty)):
+                return None  # Bilinear error uses the interval certificate.
+            center, radius = empty
         elif kind in ('shift', 'round_shift', 'round_even', 'trunc'):
             if center or radius:
                 divisor = 1 << op.get('bits', 0)

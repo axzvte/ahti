@@ -128,11 +128,12 @@ struct Profile {
         for(const auto& o:ops) {
             Operation op; op.id=circuit_profile::word(o["id"]); op.op=circuit_profile::word(o["op"]);
             const auto& kind=op.op;
-            need(kind=="add" || kind=="sub" || kind=="scale" || kind=="abs" || kind=="shift" || kind=="round_shift" || kind=="round_even" || kind=="trunc" || kind=="clamp","unsupported operation");
+            need(kind=="add" || kind=="sub" || kind=="mul" || kind=="scale" || kind=="abs" || kind=="shift" || kind=="round_shift" || kind=="round_even" || kind=="trunc" || kind=="clamp","unsupported operation");
             op.integral=boolean(o["integer"]); op.width=integer(o["width"]);
             need((op.width==32 || op.width==64) && boolean(o["signed"]),"only signed 32/64-bit operations supported");
             const auto args=o["args"];
-            need(args.isSeq() && args.size()==((kind=="add" || kind=="sub")?2u:1u),"wrong argument count");
+            need(args.isSeq() && args.size()==((kind=="add" || kind=="sub" || kind=="mul")?2u:1u),"wrong argument count");
+            if(kind=="mul") need(op.integral,"runtime multiplication requires integer output");
             for(const auto& a:args) op.args.push_back(operand(a));
             if (!o["unit_node"].empty()) {
                 op.group=integer(o["unit_node"]);
@@ -212,6 +213,8 @@ struct Profile {
                         need(std::trunc(a)==a && std::trunc(rhs)==rhs && a>=-2048 && a<=2047 && rhs>=-2048 && rhs<=2047,"approximate operands exceed signed 12-bit width");
                         v=approximate::addSigned12(static_cast<int>(a),static_cast<int>(rhs),config.at(op.group).unit);
                     } else v=op.op=="add"?a+b:a-b;
+                } else if(op.op=="mul") {
+                    typed(a,true,op.width); typed(b,true,op.width); v=a*b;
                 } else if(op.op=="scale") v=a*op.factor;
                 else if(op.op=="abs") v=std::abs(a);
                 else if(op.op=="shift") v=std::floor(std::ldexp(a,-op.bits));

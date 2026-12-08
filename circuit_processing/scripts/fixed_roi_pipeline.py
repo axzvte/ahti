@@ -20,7 +20,7 @@ from roi_input import load_roi_rectangle
 
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ('gaussian7_mixed_approx', 'sobel7_mixed_approx', 'dct_shared', 'dwt97_shared',
-        'fir7', 'fft8')
+        'fir7', 'fft8', 'fir16', 'conv3', 'matmul2')
 PEAK_SQUARED = 255**2
 
 
@@ -274,12 +274,15 @@ def evaluate(args):
         capability = subprocess.run([str(args.binary.resolve()), '--capabilities'], capture_output=True, text=True)
         try:
             features = json.loads(capability.stdout)
+            needs_multiply = any(op['op']=='mul' for name in applications
+                                 for op in selected[name]['ir']['operations'])
             supported = (capability.returncode == 0 and features.get('circuit_ir') == 1
-                         and features.get('approximate_replacements') == 1)
+                         and features.get('approximate_replacements') == 1
+                         and (not needs_multiply or features.get('integer_multiply') == 1))
         except (ValueError, AttributeError):
             supported = False
         if not supported:
-            raise ValueError('Rebuild the native verifier for circuit IR: cmake --build circuit_processing/build -j 4')
+            raise ValueError('Rebuild the native verifier for required IR features: cmake --build circuit_processing/build -j 4')
     if args.start < 1 or args.count < 1:
         raise ValueError("Invalid image range or example count")
     inputs = [image_dir/f"{index}.jpg" for index in range(args.start, args.start+args.count)]

@@ -1,0 +1,165 @@
+{
+  "schema": 2,
+  "name": "fir16",
+  "application": "c",
+  "source": "../../kernels/fir16.c",
+  "entry": "fir16_kernel",
+  "tile": [
+    1,
+    1
+  ],
+  "border": "replicate",
+  "interior_only": true,
+  "border_output": "input",
+  "inputs": [
+    {
+      "id": "p0",
+      "dy": 0,
+      "dx": -7
+    },
+    {
+      "id": "p1",
+      "dy": 0,
+      "dx": -6
+    },
+    {
+      "id": "p2",
+      "dy": 0,
+      "dx": -5
+    },
+    {
+      "id": "p3",
+      "dy": 0,
+      "dx": -4
+    },
+    {
+      "id": "p4",
+      "dy": 0,
+      "dx": -3
+    },
+    {
+      "id": "p5",
+      "dy": 0,
+      "dx": -2
+    },
+    {
+      "id": "p6",
+      "dy": 0,
+      "dx": -1
+    },
+    {
+      "id": "p7",
+      "dy": 0,
+      "dx": 0
+    },
+    {
+      "id": "p8",
+      "dy": 0,
+      "dx": 1
+    },
+    {
+      "id": "p9",
+      "dy": 0,
+      "dx": 2
+    },
+    {
+      "id": "p10",
+      "dy": 0,
+      "dx": 3
+    },
+    {
+      "id": "p11",
+      "dy": 0,
+      "dx": 4
+    },
+    {
+      "id": "p12",
+      "dy": 0,
+      "dx": 5
+    },
+    {
+      "id": "p13",
+      "dy": 0,
+      "dx": 6
+    },
+    {
+      "id": "p14",
+      "dy": 0,
+      "dx": 7
+    },
+    {
+      "id": "p15",
+      "dy": 0,
+      "dx": 8
+    }
+  ],
+  "outputs": [
+    {
+      "dy": 0,
+      "dx": 0
+    }
+  ],
+  "baseline": [
+    {
+      "node": 0,
+      "unit": "5TE"
+    },
+    {
+      "node": 1,
+      "unit": "5TE"
+    },
+    {
+      "node": 2,
+      "unit": "5TE"
+    },
+    {
+      "node": 3,
+      "unit": "5TE"
+    },
+    {
+      "node": 4,
+      "unit": "5TE"
+    },
+    {
+      "node": 5,
+      "unit": "5TE"
+    },
+    {
+      "node": 6,
+      "unit": "5TE"
+    },
+    {
+      "node": 7,
+      "unit": "5TE"
+    },
+    {
+      "node": 8,
+      "unit": "exact"
+    },
+    {
+      "node": 9,
+      "unit": "exact"
+    },
+    {
+      "node": 10,
+      "unit": "exact"
+    },
+    {
+      "node": 11,
+      "unit": "exact"
+    },
+    {
+      "node": 12,
+      "unit": "exact"
+    },
+    {
+      "node": 13,
+      "unit": "exact"
+    },
+    {
+      "node": 14,
+      "unit": "exact"
+    }
+  ],
+  "node_policy": "marked"
+}

@@ -10,14 +10,15 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts'))
 from circuit_sources import load_profile
 from fixed_roi_pipeline import check_frozen, read_json, write_json
-from rtl_area import area_position_rtl, area_rect_position_rtl, emit_area_stencil
+from rtl_area import area_position_rtl, area_rect_position_rtl, emit_area_stencil, emit_area_square_tile
 from rtl_fft import emit_fft8
 from rtl_shared_dct import emit_shared_dct
 from rtl_shared_dwt import emit_shared_dwt
 from rtl_units import generate_units
 
 PROFILES = dict(gaussian7='gaussian7_mixed_approx', sobel7='sobel7_mixed_approx',
-                dct_shared='dct_shared', dwt97_shared='dwt97_shared', fir7='fir7', fft8='fft8')
+                dct_shared='dct_shared', dwt97_shared='dwt97_shared', fir7='fir7', fft8='fft8',
+                fir16='fir16', conv3='conv3', matmul2='matmul2')
 
 
 def semantic(profile):
@@ -34,7 +35,7 @@ def generate_bundle(output, config):
     check_frozen(config)
     selected = config['input_circuits']
     if not selected or not set(selected) <= set(PROFILES.values()):
-        raise ValueError('The RTL backend supports the six supplied source kernels')
+        raise ValueError('The RTL backend supports the nine supplied source kernels')
     for name, profile in selected.items():
         current = load_profile(ROOT/f'configs/circuits/{name}.json')
         if semantic(profile) != semantic(current):
@@ -68,6 +69,8 @@ def generate_bundle(output, config):
                 text = emit_shared_dwt(ROOT, profile, choices, source_variant, config['bbox_half_open'])
             elif app == 'fft8':
                 text = emit_fft8(ROOT, profile, choices, source_variant, config['bbox_half_open'])
+            elif app == 'matmul2':
+                text = emit_area_square_tile(profile, choices, app, source_variant, config['bbox_half_open'])
             else:
                 text = emit_area_stencil(profile, choices, app, source_variant, config['bbox_half_open'])
             if variant == 'flip_only':
@@ -90,6 +93,12 @@ def generate_bundle(output, config):
     if 'fft8' in selected:
         manifest['scope']['fft8'] = ('8-point forward radix-2 FFT on 1x8 pixel strips; '
                                      'complex coefficients included; software inverse is outside area scope')
+    for name, scope in (
+        ('fir16','16-tap direct horizontal FIR; 16 constant products and 15 adds before synthesis; external window'),
+        ('conv3','3x3 fixed-kernel convolution; 9 constant products and 8 adds before synthesis; external window'),
+        ('matmul2','2x2 runtime A times runtime B; 8 variable products and 4 adds; per-product /32 then output /16; external tile packing')):
+        if name in selected:
+            manifest['scope'][name] = scope
     write_json(output/'manifest.json', manifest)
     print(f'Generated {len(targets)} RTL tops: {output}')
 

@@ -16,7 +16,7 @@ prepare() {
         read -r -a app_names <<< "$CIRCUIT_APPS"
         for app in "${app_names[@]}"; do
             case "$app" in
-                gaussian7_mixed_approx|sobel7_mixed_approx|dct_shared|dwt97_shared|fir7|fft8) ;;
+                gaussian7_mixed_approx|sobel7_mixed_approx|dct_shared|dwt97_shared|fir7|fft8|fir16|conv3|matmul2) ;;
                 *) echo "Unsupported CIRCUIT_APPS entry: $app" >&2; exit 1 ;;
             esac
             circuit_args+=(--circuit "$root/circuit_processing/configs/circuits/$app.json")
@@ -74,6 +74,6 @@ case "${1:-help}" in
         echo 'prepare/all require ROI_RUN; later stages require RUN_DIR.'
         echo 'IMAGE_START=1 IMAGE_COUNT=850; verification uses a new output folder each time.'
         echo 'ROI_THRESHOLD=85 by default; use ROI_THRESHOLD=90 for the two-pass RC 90% rectangle.'
-        echo 'CIRCUIT_APPS="fir7 fft8" selects only FIR/FFT for a new run; unset selects all six.'
+        echo 'CIRCUIT_APPS="fir16 conv3 matmul2" selects the new benchmarks; unset selects all nine.'
         ;;
 esac

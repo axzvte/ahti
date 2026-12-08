@@ -1,0 +1,93 @@
+{
+  "schema": 2,
+  "name": "matmul2",
+  "application": "c",
+  "source": "../../kernels/matmul2.c",
+  "entry": "matmul2_kernel",
+  "tile": [
+    2,
+    2
+  ],
+  "border": "replicate",
+  "interior_only": false,
+  "border_output": "input",
+  "inputs": [
+    {
+      "id": "p0",
+      "dy": 0,
+      "dx": 0
+    },
+    {
+      "id": "p1",
+      "dy": 0,
+      "dx": 1
+    },
+    {
+      "id": "p2",
+      "dy": 1,
+      "dx": 0
+    },
+    {
+      "id": "p3",
+      "dy": 1,
+      "dx": 1
+    },
+    {
+      "id": "p4",
+      "dy": 0,
+      "dx": 2
+    },
+    {
+      "id": "p5",
+      "dy": 0,
+      "dx": 3
+    },
+    {
+      "id": "p6",
+      "dy": 1,
+      "dx": 2
+    },
+    {
+      "id": "p7",
+      "dy": 1,
+      "dx": 3
+    }
+  ],
+  "outputs": [
+    {
+      "dy": 0,
+      "dx": 0
+    },
+    {
+      "dy": 0,
+      "dx": 1
+    },
+    {
+      "dy": 1,
+      "dx": 0
+    },
+    {
+      "dy": 1,
+      "dx": 1
+    }
+  ],
+  "baseline": [
+    {
+      "node": 0,
+      "unit": "5TE"
+    },
+    {
+      "node": 1,
+      "unit": "5TE"
+    },
+    {
+      "node": 2,
+      "unit": "5TE"
+    },
+    {
+      "node": 3,
+      "unit": "5TE"
+    }
+  ],
+  "node_policy": "marked"
+}
