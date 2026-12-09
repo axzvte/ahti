@@ -18,6 +18,16 @@
 
 `fir7.c` 是原始 `kernels/fir7.c` 的小型有类型接口，避免把 `double` 图像输出接口直接综合成浮点硬件。运行器会编译原始核并逐项对照，防止这份适配代码与原工程偏离。5TE 模型仅用于软件参考，不交给 HLS 综合。Bambu 通过技术库 XML 绑定三个独立的外部 Verilog IP；IP 内容复用现有 `rtl_units.py`，不是用精确 `+` 冒充近似加法。
 
+## 外部IP的调用范围
+
+默认 `--ip-range verified`：FIR7三个调用点的输入均是无符号8位像素。每次运行先对每个未截断的5TE软件模型穷举全部65,536组输入，检查结果是否能用无符号9位表示，并记录实际最小、最大值（当前为8和502）。不满足范围时停止，不启动HLS。
+
+范围检查通过后，适配核在三个调用结果上使用 `& 511` 表达非负9位范围。对已穷举验证的输入域，这个操作是恒等操作，不增加近似误差；它让HLS能够缩减后续运算位宽、去除不可达的负数/饱和分支，并重新调度。实际效果由本次HLS和DC结果决定。
+
+**9位是当前FIR7调用点的范围，不是5TE通用接口。** 原始近似IP仍是带符号12位输入、13位输出，C/Verilog适配接口仍为32位；XML端口类型与C声明保持一致。其他应用、输入域或近似单元必须重新确定范围。本改动没有把近似函数体内联进Bambu，也没有改变外部IP的调度延时参数。
+
+`--ip-range legacy`关闭上述调用点范围表达，用于复现旧的32位不透明调用方式；仍执行范围审计和功能验证。两种模式使用相同5TE IP、滤波系数、输入/输出及默认时钟约束，保存到不同结果目录。
+
 ## 本地运行
 
 在仓库根目录执行。Python ≥3.9、C 编译器、Icarus Verilog（`iverilog` 和 `vvp`）需要已在 PATH 中；本模块没有额外 Python 包依赖。
@@ -38,12 +48,15 @@ bash circuit_processing/hls/bambu/install_bambu.sh
 
 ```bash
 python3 circuit_processing/hls/bambu/run.py run \
-  --bambu "$HOME/.local/share/ahti/bambu/2026.11/bambu"
+  --bambu "$HOME/.local/share/ahti/bambu/2026.11/bambu" \
+  --ip-range verified
 ```
 
 如果 Bambu 已正确配置在 PATH 中，可省略 `--bambu`；也支持 `BAMBU_BIN`。对于自行解包的 AppImage，应使用会加载其 `usr/settings.sh` 的包装器，直接执行 `AppRun` 可能缺少编译器环境。**使用其他 Bambu 版本需要重新验证；本流程已验证的版本为 2026.11。**
 
 默认测试 4,096 个固定种子随机窗口，加上 391 个定向窗口（全部常值灰度、单点脉冲、0/255 组合），每个版本共 4,487 个。RTL 仿真还包含空闲间隔和事务之间的再次复位。可用 `--vectors 20000 --seed 42` 扩大测试；这是有限测试，不宣称形式等价证明。
+
+范围审计穷举的是两个8位操作数的全部组合，不依赖图像采样；它证明9位范围表达的有效性。整个FIR7的C/RTL一致性仍由有限窗口测试验证。可将上述命令改为 `--ip-range legacy`创建另一组对照，保留相同种子、向量数和时钟周期。
 
 ## 输出位置
 
@@ -52,6 +65,7 @@ python3 circuit_processing/hls/bambu/run.py run \
 ```text
 run_日期时间/
   manifest.json           # 源码/RTL 哈希、工具版本、命令、验证状态
+  hls_structure.csv       # HLS状态数、数据寄存器位数、周期；DC优化前
   bambu_version.log
   native/                 # 原工程 C 对照、临时编译产物
   exact/
@@ -69,9 +83,28 @@ run_日期时间/
 
 结果目录已被工程原有 `.gitignore` 排除。源码仅保留在本目录；下载器不下载任何内容到仓库。运行失败会保留日志，但不会标记 `verified`。重复试验请选择新输出目录。
 
+终端与 `hls_structure.csv`中的周期、寄存器数来自Bambu报告，不是DC映射后的触发器数量、面积或实测吞吐率。`manifest.json`记录 `ip_range_mode`、完整范围审计及各版本HLS结构，防止混淆新旧结果。
+
 ## 可选：用已有 DC 环境测面积
 
 先完成上面的 HLS 与仿真，然后将打印出的结果目录填到 `HLS_RUN`。运行器会检查两个版本的完整 RTL 列表与哈希，再复用项目原有 DC Tcl 综合入口，避免外部 IP 漏编译。
+
+本次范围修正需要生成**新的**HLS结果，旧目录中的RTL不会随代码更新。可显式指定新目录，然后连续完成生成、仿真和DC综合：
+
+```bash
+(
+set -e
+export HLS_RUN="$PWD/circuit_processing/results/bambu_fir7/range_verified_$(date +%Y%m%d_%H%M%S)"
+python3 circuit_processing/hls/bambu/run.py run \
+  --bambu "$HOME/.local/share/ahti/bambu/2026.11/bambu" \
+  --ip-range verified --output "$HLS_RUN"
+python3 circuit_processing/hls/bambu/run.py dc --output "$HLS_RUN"
+cat "$HLS_RUN/hls_structure.csv"
+cat "$HLS_RUN/dc/area_summary.csv"
+)
+```
+
+若只运行了HLS，随后可独立启动DC：
 
 ```bash
 export HLS_RUN="$PWD/circuit_processing/results/bambu_fir7/run_实际日期时间"
@@ -88,6 +121,8 @@ python3 circuit_processing/hls/bambu/run.py dc --output "$HLS_RUN"
 ```
 
 综合结果在 `$HLS_RUN/dc/`：包含每版 `area.rpt`、`timing.rpt`、`constraints.rpt`、映射后网表与 `area_summary.csv`。需要同时检查时序报告；Bambu 内部的面积/延时估计不能代替工艺库映射结果。外部 5TE IP 的 2 ns 延时只是 HLS 调度估计，应以后续 DC 时序为准。
+
+面积CSV追加 `ip_range_mode`一列。没有模式字段的历史HLS结果按 `legacy`标记，仍可用现有入口综合其原始已验证RTL。对比新旧面积时请同时保留工艺库、时序约束和时序是否满足的信息。
 
 **这里比较的是精确运算核与 5TE 运算核（含各自 HLS 接口/控制）的面积，不能当作木马额外面积。** 两版可能有不同调度和寄存器结构，也不能直接与原手工 RTL 的面积作同结构比较。要评估后续攻击开销，应在同一份已验证 HLS 基础核上分别加入和移除相关逻辑。
 

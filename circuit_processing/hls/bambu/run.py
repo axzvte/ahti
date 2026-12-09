@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]  # circuit_processing
 SCHEMA = 1
 VARIANTS = ("exact", "5te")
+IP_RANGE_MODES = ("verified", "legacy")
 SCOPE = "FIR7 arithmetic core + Bambu interface/controller; excludes ROI/bit-flip/image buffering"
 
 
@@ -71,9 +72,31 @@ def make_vectors(random_count, seed):
     return values
 
 
-def native_check(out, values, cc="cc"):
+def audit_pixel_range(lib):
+    """Exhaustive call-site proof; never infer a safe range from image samples."""
+    minimum, maximum = None, None
+    for i in range(3):
+        function = getattr(lib, f"ahti_add5te_{i}")
+        function.argtypes = [ctypes.c_uint, ctypes.c_uint]
+        function.restype = ctypes.c_int
+        for a in range(256):
+            for b in range(256):
+                value = function(a, b)  # unmasked model; not the specialized HLS caller
+                if value < 0 or value > 511:
+                    raise ValueError(f"FIR7 9-bit IP range invalid at node {i}, ({a},{b}): {value}")
+                minimum = value if minimum is None else min(minimum, value)
+                maximum = value if maximum is None else max(maximum, value)
+    return {"passed": True, "scope": "FIR7 unsigned-byte pair calls only",
+            "input_a": [0, 255], "input_b": [0, 255], "pairs_per_site": 65536,
+            "call_sites": [0, 1, 2], "output_min": minimum, "output_max": maximum,
+            "unsigned_bits": 9, "identity_mask": 511}
+
+
+def native_check(out, values, cc="cc", ip_range="verified"):
     """Compare the typed HLS port to the original kernel, not a Python rewrite."""
     profile = json.loads((ROOT / "configs/circuits/fir7.json").read_text())
+    if ip_range not in IP_RANGE_MODES:
+        raise ValueError(f"Unknown IP range mode: {ip_range}")
     if profile["baseline"] != [{"node": i, "unit": "5TE"} for i in range(3)]:
         raise ValueError("FIR7 baseline changed; update this prototype's explicit IP mapping first")
     out.mkdir(parents=True, exist_ok=True)
@@ -91,6 +114,7 @@ def native_check(out, values, cc="cc"):
     for variant in VARIANTS:
         command = [compiler, "-std=c99", "-O2", "-fPIC", "-c", str(HERE / "fir7.c"),
                    f"-DAHTI_APPROX_5TE={int(variant == '5te')}",
+                   f"-DAHTI_FIR7_PIXEL_RANGE={int(ip_range == 'verified')}",
                    "-o", str(out / f"{variant}.o")]
         execute(command, out, out / f"compile_{variant}.log")
         commands.append(command)
@@ -103,6 +127,7 @@ def native_check(out, values, cc="cc"):
     execute(command, out, out / "compile_reference.log")
     commands.append(command)
     lib = ctypes.CDLL(str(library))
+    range_audit = audit_pixel_range(lib)
     outputs = {variant: [] for variant in VARIANTS}
     for variant, canonical in (("exact", "fir7_kernel"), ("5te", "fir7_canonical_5te")):
         actual = getattr(lib, f"fir7_{variant}")
@@ -122,7 +147,8 @@ def native_check(out, values, cc="cc"):
     if not different:
         raise ValueError("No approximate/exact difference observed; check the 5TE binding")
     report = {"passed": True, "vectors_per_variant": len(values),
-              "exact_vs_5te_different_outputs": different, "commands": commands}
+              "exact_vs_5te_different_outputs": different, "commands": commands,
+              "ip_range_mode": ip_range, "ip_range_audit": range_audit}
     write_json(out / "report.json", report)
     return outputs, report
 
@@ -242,6 +268,21 @@ def simulate(directory, top, sources, values, expected, iverilog, vvp):
             "commands": [compile_command, sim_command]}
 
 
+def hls_structure(log, top):
+    """Bambu's pre-DC structure, not mapped cell counts or measured timing."""
+    patterns = {
+        "states": r"Number of states:\s*(\d+)",
+        "cycles_min": r"Minimum number of cycles:\s*(\d+)",
+        "cycles_max": r"Maximum number of cycles\s*:?\s*(\d+)",
+        "data_register_bits": rf"Total number of flip-flops in function {re.escape(top)}:\s*(\d+)",
+    }
+    result = {"source": "Bambu HLS log, before DC optimization"}
+    for name, pattern in patterns.items():
+        match = re.search(pattern, log)
+        result[name] = int(match[1]) if match else None
+    return result
+
+
 def run(args):
     bambu = tool(args.bambu or os.environ.get("BAMBU_BIN", "bambu"))
     iverilog, vvp = tool("iverilog"), tool("vvp")
@@ -250,11 +291,12 @@ def run(args):
     # Never mix old and new generated RTL, even after a failed run.
     out.mkdir(parents=True, exist_ok=False)
     values = make_vectors(args.vectors, args.seed)
-    outputs, native = native_check(out / "native", values, args.cc)
+    outputs, native = native_check(out / "native", values, args.cc, args.ip_range)
     version = execute([bambu, "--version"], out, out / "bambu_version.log")
     manifest = {"schema": SCHEMA, "status": "unverified", "scope": SCOPE,
                 "bambu_version": version.strip(), "clock_period_ns": args.clock_period,
                 "seed": args.seed, "native_check": native,
+                "ip_range_mode": args.ip_range,
                 "sources": {str(p.relative_to(ROOT)): sha256(p) for p in source_paths()},
                 "variants": {}}
     write_json(out / "manifest.json", manifest)
@@ -273,9 +315,11 @@ def run(args):
             xml, extra = make_ip(directory / "ip")
             # A positional technology XML adds the library. --target-file would
             # replace the target device definition and is not equivalent.
-            command.extend([str(xml), "-DAHTI_APPROX_5TE=1"])
+            command.extend([str(xml), "-DAHTI_APPROX_5TE=1",
+                            f"-DAHTI_FIR7_PIXEL_RANGE={int(args.ip_range == 'verified')}"])
         print(f"HLS {variant}: {directory}", flush=True)
-        execute(command, directory, directory / "hls.log")
+        log = execute(command, directory, directory / "hls.log")
+        structure = hls_structure(log, f"fir7_{variant}")
         top_file = hls / f"fir7_{variant}.v"
         if not top_file.is_file():
             raise ValueError(f"Bambu returned without RTL: {top_file}")
@@ -297,9 +341,19 @@ def run(args):
                           outputs[variant], iverilog, vvp)
         manifest["variants"][variant] = {
             "top": f"fir7_{variant}", "hls_command": command, "simulation": result,
+            "hls_structure": structure,
             "rtl": {str(p.relative_to(out)): sha256(p) for p in sources}}
         write_json(out / "manifest.json", manifest)
         print(f"PASS {variant}: {len(values)} RTL vectors", flush=True)
+        print(f"  HLS states={structure['states']}, data register bits={structure['data_register_bits']}, "
+              f"cycles={structure['cycles_min']}..{structure['cycles_max']}", flush=True)
+    with (out / "hls_structure.csv").open("w", newline="") as output:
+        writer = csv.writer(output)
+        writer.writerow(["variant", "ip_range_mode", "states", "data_register_bits", "cycles_min", "cycles_max"])
+        for variant in VARIANTS:
+            structure = manifest["variants"][variant]["hls_structure"]
+            writer.writerow([variant, args.ip_range if variant == "5te" else "not_applicable",
+                             *[structure[key] for key in ("states", "data_register_bits", "cycles_min", "cycles_max")]])
     manifest["status"] = "verified"
     write_json(out / "manifest.json", manifest)
     print(f"Results: {out}")
@@ -356,12 +410,14 @@ def dc(args):
     with (target / "area_summary.csv").open("w", newline="") as output:
         writer = csv.writer(output)
         writer.writerow(["application", "exact_area", "approx_5te_area", "approx_minus_exact",
-                         "delta_percent", "scope"])
+                         "delta_percent", "scope", "ip_range_mode"])
         delta = areas["5te"] - areas["exact"]
         writer.writerow(["fir7", areas["exact"], areas["5te"], delta,
-                         100 * delta / areas["exact"] if areas["exact"] else "", SCOPE])
+                         100 * delta / areas["exact"] if areas["exact"] else "", SCOPE,
+                         manifest.get("ip_range_mode", "legacy")])
     write_json(target / "manifest.json", {
         "dc_launcher": str(dc_bin),
+        "ip_range_mode": manifest.get("ip_range_mode", "legacy"),
         "library": str(library), "library_sha256": sha256(library),
         "clock_period_ns": manifest["clock_period_ns"], "areas": areas,
         "rtl": {v: manifest["variants"][v]["rtl"] for v in VARIANTS},
@@ -379,6 +435,8 @@ def main(argv=None):
         cmd.add_argument("--vectors", type=int, default=4096, help="random windows, plus directed cases")
         cmd.add_argument("--seed", type=int, default=20261209)
         cmd.add_argument("--cc", default=os.environ.get("CC", "cc"))
+        cmd.add_argument("--ip-range", choices=IP_RANGE_MODES, default="verified",
+                         help="verified: audited byte-input range; legacy: reproduce the old opaque 32-bit caller")
     cmd = sub.choices["run"]
     cmd.add_argument("--bambu", help="Bambu executable or rootless installer wrapper")
     cmd.add_argument("--output", type=Path, help="new results directory; existing paths are refused")
@@ -391,9 +449,12 @@ def main(argv=None):
     try:
         if args.action == "check":
             with tempfile.TemporaryDirectory(prefix="ahti_fir7_") as tmp:
-                _, report = native_check(Path(tmp), make_vectors(args.vectors, args.seed), args.cc)
+                _, report = native_check(Path(tmp), make_vectors(args.vectors, args.seed), args.cc, args.ip_range)
             print(f"PASS C: {report['vectors_per_variant']} windows per variant; "
                   f"{report['exact_vs_5te_different_outputs']} exact/5TE differences")
+            audit = report["ip_range_audit"]
+            print(f"PASS IP range: {audit['pairs_per_site']} pairs per site; "
+                  f"output={audit['output_min']}..{audit['output_max']}; mode={args.ip_range}")
             return 0
         if args.action == "run":
             if not 0 < args.clock_period < float("inf"):

@@ -3,6 +3,7 @@
 The DC stub only records Tcl inputs; its reports are not area measurements.
 Set BAMBU_BIN explicitly to include the slower real C-to-RTL integration test.
 """
+import csv
 import ctypes
 import importlib.util
 import json
@@ -46,6 +47,28 @@ class BambuReferenceTests(unittest.TestCase):
         self.assertEqual(self.outputs["exact"][128], 128)
         self.assertEqual(self.outputs["5te"][128], 131)
         self.assertEqual(self.outputs["exact"][255], 255)
+
+    def test_range_contract_is_exhaustive_for_each_unmasked_ip_model(self):
+        audit = self.report["ip_range_audit"]
+        self.assertEqual(audit["pairs_per_site"], 65536)
+        self.assertEqual(audit["call_sites"], [0, 1, 2])
+        self.assertEqual((audit["output_min"], audit["output_max"]), (8, 502))
+        self.assertEqual(audit["unsigned_bits"], 9)
+
+    def test_invalid_ip_output_cannot_silently_be_truncated(self):
+        for invalid in (-1, 512):
+            with self.subTest(value=invalid):
+                def broken(a, b):
+                    return invalid
+                lib = SimpleNamespace(ahti_add5te_0=broken)
+                with self.assertRaisesRegex(ValueError, "9-bit IP range invalid"):
+                    runner.audit_pixel_range(lib)
+
+    def test_legacy_and_verified_callers_have_identical_results(self):
+        outputs, report = runner.native_check(self.directory / "native_legacy", self.values,
+                                              ip_range="legacy")
+        self.assertEqual(outputs, self.outputs)
+        self.assertEqual(report["ip_range_mode"], "legacy")
 
     @unittest.skipUnless(shutil.which("iverilog") and shutil.which("vvp"), "Icarus required")
     def test_external_verilog_matches_vendor_c_for_all_byte_pairs(self):
@@ -93,13 +116,17 @@ endmodule
                          "Set BAMBU_BIN and install Icarus to run real HLS integration")
     def test_real_bambu_generated_rtl_matches_c(self):
         args = SimpleNamespace(bambu=os.environ["BAMBU_BIN"], vectors=256, seed=42,
-                               cc="cc", output=self.directory / "hls_run", clock_period=10.0)
+                               cc="cc", output=self.directory / "hls_run", clock_period=10.0,
+                               ip_range="verified")
         self.assertEqual(runner.run(args), 0)
         manifest = json.loads((args.output / "manifest.json").read_text())
         self.assertEqual(manifest["status"], "verified")
+        self.assertEqual(manifest["ip_range_mode"], "verified")
         for variant in runner.VARIANTS:
             self.assertTrue(manifest["variants"][variant]["simulation"]["passed"])
             self.assertTrue(runner.checked_rtl(args.output, manifest, variant))
+            self.assertEqual(manifest["variants"][variant]["hls_structure"]["data_register_bits"], 0)
+            self.assertEqual(manifest["variants"][variant]["hls_structure"]["states"], 1)
 
 
 class BambuDcHandoffTests(unittest.TestCase):
@@ -156,6 +183,8 @@ class BambuDcHandoffTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("tclsh"), "Tcl required for the DC loader test")
     def test_dc_entry_loads_complete_manifests_with_spaces(self):
+        self.manifest["ip_range_mode"] = "verified"
+        runner.write_json(self.out / "manifest.json", self.manifest)
         harness = self.out / "dc_harness.tcl"
         harness.write_text(HARNESS)
         launcher = self.out / "dc_stub.sh"
@@ -173,6 +202,8 @@ class BambuDcHandoffTests(unittest.TestCase):
             for relative in self.manifest["variants"][variant]["rtl"]:
                 self.assertIn(str(self.out / relative), actual)
         self.assertTrue((self.out / "dc/area_summary.csv").is_file())
+        with (self.out / "dc/area_summary.csv").open() as stream:
+            self.assertEqual(next(csv.DictReader(stream))["ip_range_mode"], "verified")
 
     @unittest.skipUnless(shutil.which("tclsh"), "Tcl required for the DC launcher test")
     def test_dc_launcher_keeps_symlink_name_for_legacy_dispatch(self):
@@ -198,6 +229,9 @@ class BambuDcHandoffTests(unittest.TestCase):
             self.assertEqual(runner.dc(args), 0)
         self.assertIn("TARGET fir7 exact", log.read_text())
         self.assertIn("TARGET fir7 5te", log.read_text())
+        with (self.out / "dc/area_summary.csv").open() as stream:
+            # Existing verified runs had no mode field and must remain legacy.
+            self.assertEqual(next(csv.DictReader(stream))["ip_range_mode"], "legacy")
 
 
 if __name__ == "__main__":
