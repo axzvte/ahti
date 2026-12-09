@@ -147,6 +147,13 @@ class BambuDcHandoffTests(unittest.TestCase):
         self.assertIn("without whitespace", process.stderr)
         self.assertFalse(destination.exists())
 
+    def test_failed_command_reports_log_tail_and_keeps_full_log(self):
+        log = self.out / "failed.log"
+        command = [runner.tool("bash"), "-c", 'printf "launcher rejected\\n"; exit 1']
+        with self.assertRaisesRegex(RuntimeError, "launcher rejected"):
+            runner.execute(command, self.out, log)
+        self.assertEqual(log.read_text(), "launcher rejected\n")
+
     @unittest.skipUnless(shutil.which("tclsh"), "Tcl required for the DC loader test")
     def test_dc_entry_loads_complete_manifests_with_spaces(self):
         harness = self.out / "dc_harness.tcl"
@@ -166,6 +173,31 @@ class BambuDcHandoffTests(unittest.TestCase):
             for relative in self.manifest["variants"][variant]["rtl"]:
                 self.assertIn(str(self.out / relative), actual)
         self.assertTrue((self.out / "dc/area_summary.csv").is_file())
+
+    @unittest.skipUnless(shutil.which("tclsh"), "Tcl required for the DC launcher test")
+    def test_dc_launcher_keeps_symlink_name_for_legacy_dispatch(self):
+        # Synopsys installations can link dc_shell to a shared launcher whose
+        # dispatch depends on the invocation name. Resolving that link breaks it.
+        harness = self.out / "launcher_harness.tcl"
+        harness.write_text(HARNESS)
+        shared = self.out / "common_shell"
+        shared.write_text(
+            '#!/usr/bin/env bash\n'
+            'if [[ ${0##*/} != dc_shell ]]; then\n'
+            '  echo "Error: The script is not supported." >&2\n'
+            '  exit 1\n'
+            'fi\n'
+            'exec ' + shlex.quote(runner.tool("tclsh")) + " " + shlex.quote(str(harness)) + ' "$@"\n')
+        launcher = self.out / "dc_shell"
+        launcher.symlink_to(shared.name)
+        library = self.out / "launcher_test.db"
+        library.write_text("TEST ONLY, NOT A TECHNOLOGY LIBRARY")
+        log = self.out / "launcher_analyzed.txt"
+        args = SimpleNamespace(output=self.out, dc_bin=str(launcher), dc_lib=str(library))
+        with patch.dict(os.environ, {"DC_TEST_ANALYZE_LOG": str(log)}):
+            self.assertEqual(runner.dc(args), 0)
+        self.assertIn("TARGET fir7 exact", log.read_text())
+        self.assertIn("TARGET fir7 5te", log.read_text())
 
 
 if __name__ == "__main__":

@@ -44,7 +44,8 @@ def execute(command, cwd, log, env=None):
         result = subprocess.run(command, cwd=cwd, env=env, stdout=output,
                                 stderr=subprocess.STDOUT, check=False)
     if result.returncode:
-        raise RuntimeError(f"Command failed ({result.returncode}); see {log}")
+        tail = "\n".join(log.read_text(errors="replace").splitlines()[-40:])
+        raise RuntimeError(f"Command failed ({result.returncode}); see {log}\n{tail}")
     return log.read_text(errors="replace")
 
 
@@ -325,7 +326,9 @@ def dc(args):
     manifest = json.loads((out / "manifest.json").read_text())
     # Validate every target before starting an expensive licensed tool.
     sources = {v: checked_rtl(out, manifest, v) for v in VARIANTS}
-    dc_bin = Path(args.dc_bin).expanduser().resolve()
+    # Keep the invoked dc_shell name, as the existing Bash loader does with
+    # realpath -s. Legacy Synopsys launchers can dispatch on $0 through a symlink.
+    dc_bin = Path(os.path.abspath(Path(args.dc_bin).expanduser()))
     library = Path(args.dc_lib).expanduser().resolve()
     if not dc_bin.is_file() or not library.is_file():
         raise ValueError("Set --dc-bin/--dc-lib or DC_BIN/DC_LIB to your DC installation and .db library")
@@ -358,6 +361,7 @@ def dc(args):
         writer.writerow(["fir7", areas["exact"], areas["5te"], delta,
                          100 * delta / areas["exact"] if areas["exact"] else "", SCOPE])
     write_json(target / "manifest.json", {
+        "dc_launcher": str(dc_bin),
         "library": str(library), "library_sha256": sha256(library),
         "clock_period_ns": manifest["clock_period_ns"], "areas": areas,
         "rtl": {v: manifest["variants"][v]["rtl"] for v in VARIANTS},

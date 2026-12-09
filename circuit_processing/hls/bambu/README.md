@@ -80,6 +80,13 @@ python3 circuit_processing/hls/bambu/run.py dc --output "$HLS_RUN"
 
 默认使用 `$HOME/Synopsys/dc2016/bin/dc_shell` 和 `$HOME/techlib/nangate45/stdcells.db`；可通过 `DC_BIN`、`DC_LIB` 或 `--dc-bin`、`--dc-lib` 覆盖，许可证环境沿用当前终端。时钟周期默认 10 ns，也可在 HLS 阶段用 `--clock-period` 指定。
 
+旧版 Synopsys 可能通过 `dc_shell` 软链接的文件名判断启动模式；运行器会保留该路径，并使用 Bash 执行。DC 失败时会直接显示日志末尾，同时保留完整 `dc.log`。修正启动环境后，无需重新生成已验证 RTL；先将失败的 `dc` 目录重命名保存，再执行相同综合命令：
+
+```bash
+mv -- "$HLS_RUN/dc" "$HLS_RUN/dc_failed_$(date +%Y%m%d_%H%M%S)"
+python3 circuit_processing/hls/bambu/run.py dc --output "$HLS_RUN"
+```
+
 综合结果在 `$HLS_RUN/dc/`：包含每版 `area.rpt`、`timing.rpt`、`constraints.rpt`、映射后网表与 `area_summary.csv`。需要同时检查时序报告；Bambu 内部的面积/延时估计不能代替工艺库映射结果。外部 5TE IP 的 2 ns 延时只是 HLS 调度估计，应以后续 DC 时序为准。
 
 **这里比较的是精确运算核与 5TE 运算核（含各自 HLS 接口/控制）的面积，不能当作木马额外面积。** 两版可能有不同调度和寄存器结构，也不能直接与原手工 RTL 的面积作同结构比较。要评估后续攻击开销，应在同一份已验证 HLS 基础核上分别加入和移除相关逻辑。
