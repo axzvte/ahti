@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "upstream": "https://github.com/ehw-fit/evoapproxlib",
+  "release": "v1.2022",
+  "commit": "5c6185e1e19dd7553e1c6c0946983312b56724e4",
+  "input_bits": 8,
+  "output_bits": 9,
+  "signed": false,
+  "units": {
+    "add8u_1HG": {
+      "exact": true,
+      "wce": 0.0,
+      "mae_rounded": 0.0,
+      "published_pdk45_area_um2": 70.4,
+      "published_pdk45_delay_ns": 0.63,
+      "c_return": "uint64_t",
+      "c_args": [
+        "uint64_t",
+        "uint64_t"
+      ]
+    },
+    "add8u_6PT": {
+      "exact": false,
+      "wce": 1.0,
+      "mae_rounded": 0.2,
+      "published_pdk45_area_um2": 63.8,
+      "published_pdk45_delay_ns": 0.55,
+      "c_return": "uint16_t",
+      "c_args": [
+        "uint8_t",
+        "uint8_t"
+      ]
+    },
+    "add8u_6P8": {
+      "exact": false,
+      "wce": 3.0,
+      "mae_rounded": 0.8,
+      "published_pdk45_area_um2": 57.3,
+      "published_pdk45_delay_ns": 0.47,
+      "c_return": "uint16_t",
+      "c_args": [
+        "uint8_t",
+        "uint8_t"
+      ]
+    },
+    "add8u_6SM": {
+      "exact": false,
+      "wce": 7.0,
+      "mae_rounded": 1.7,
+      "published_pdk45_area_um2": 56.3,
+      "published_pdk45_delay_ns": 0.39,
+      "c_return": "uint16_t",
+      "c_args": [
+        "uint8_t",
+        "uint8_t"
+      ]
+    },
+    "add8u_6S4": {
+      "exact": false,
+      "wce": 15.0,
+      "mae_rounded": 3.5,
+      "published_pdk45_area_um2": 53.0,
+      "published_pdk45_delay_ns": 0.5,
+      "c_return": "uint16_t",
+      "c_args": [
+        "uint8_t",
+        "uint8_t"
+      ]
+    },
+    "add8u_6R6": {
+      "exact": false,
+      "wce": 16.0,
+      "mae_rounded": 5.4,
+      "published_pdk45_area_um2": 28.2,
+      "published_pdk45_delay_ns": 0.27,
+      "c_return": "uint16_t",
+      "c_args": [
+        "uint8_t",
+        "uint8_t"
+      ]
+    }
+  },
+  "files": {
+    "add8u_1HG.c": {
+      "sha256": "2c6c1ba6618e36627467f9b7e05aa7857c633e4492b92eb2dc9112842fa1cc7c",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_1HG.c"
+    },
+    "add8u_1HG.v": {
+      "sha256": "1edc89243198ed66374d53fe631a6054e0574a1429e60aed790896ae53c0542c",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_1HG.v"
+    },
+    "add8u_6PT.c": {
+      "sha256": "320af34711ffada959d275e713ed917a36d7c63a363923498d1c1c7a0af45e92",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6PT.c"
+    },
+    "add8u_6PT.v": {
+      "sha256": "3ff15436692347f41bd523cb8db14c668fb58a11b36563971b8b7bcf088aef8a",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6PT.v"
+    },
+    "add8u_6P8.c": {
+      "sha256": "258a97828a023324fbe806997ecbb2631b3a5048d6f05e1f0d7fda988800c998",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6P8.c"
+    },
+    "add8u_6P8.v": {
+      "sha256": "16c55ab319338fb17b969d8b07caac3ae0eeda16805b2749c9a084dfda3abbe9",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6P8.v"
+    },
+    "add8u_6SM.c": {
+      "sha256": "9bfd8b307872e4d1f3f7cb7101830d93fe278a07892a3c7d8303682720a43359",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6SM.c"
+    },
+    "add8u_6SM.v": {
+      "sha256": "bf51b4ab44b9f8785c8b4f552712d4658bbaec897da8f35d897b782835d219dc",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6SM.v"
+    },
+    "add8u_6S4.c": {
+      "sha256": "9137c04f56c5cfc2e3440b3b2e63b90a60eed9c0cf05fb18e1dac5052d6f69e3",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6S4.c"
+    },
+    "add8u_6S4.v": {
+      "sha256": "e3e1e5c09bff30658a49de6b781df033f92b4c515a6290f88cadce79948d49cb",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6S4.v"
+    },
+    "add8u_6R6.c": {
+      "sha256": "e6abd4c86653e0b707b4f82f2b5ec7539d0a5b7769db5106a5e303b903db8caa",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6R6.c"
+    },
+    "add8u_6R6.v": {
+      "sha256": "0065312859ce689bd4995bc715874edb26449baf905a7ba4eac9b9ea47aa6370",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/adders/8_unsigned/pareto_pwr_mae/add8u_6R6.v"
+    },
+    "LICENSE.md": {
+      "sha256": "035eff801c287c83a493092c1aa9445efa4bb53ed48b06af47fe3dac66896ca8",
+      "upstream_url": "https://raw.githubusercontent.com/ehw-fit/evoapproxlib/5c6185e1e19dd7553e1c6c0946983312b56724e4/LICENSE.md"
+    }
+  }
+}

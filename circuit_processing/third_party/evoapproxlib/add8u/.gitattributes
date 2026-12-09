@@ -1,0 +1,4 @@
+# Preserve pinned upstream bytes, including original line endings.
+*.c -text
+*.v -text
+LICENSE.md -text
