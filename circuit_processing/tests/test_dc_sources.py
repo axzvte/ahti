@@ -151,6 +151,31 @@ class DcSourceTests(unittest.TestCase):
         for key,paths in actual.items():
             self.assertFalse(any('roi_rect_position' in path for path in paths))
 
+    def test_exact_target_and_explicit_output_record_the_same_library_and_period(self):
+        relative = 'rtl/fir7/exact.sv'
+        source = self.bundle/relative
+        source.parent.mkdir(parents=True,exist_ok=True)
+        source.write_text('module fir7_exact(); endmodule\n')
+        self.manifest['targets'].append(dict(application='fir7',version='exact',top='fir7_exact',sources=[relative]))
+        self.manifest['sha256'][relative] = hashlib.sha256(source.read_bytes()).hexdigest()
+        (self.bundle/'manifest.json').write_text(json.dumps(self.manifest))
+        output = self.project/'comparison dc'
+        self.env.update(DC_AREA_OUTPUT=str(output),DC_PERIOD='12.5')
+        result = self.run_loader('fir7')
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        actual = self.records()
+        self.assertEqual(set(actual),{('fir7',v) for v in ('exact','baseline','flip_only','processed')})
+        self.assertEqual(actual['fir7','exact'],[str(source)])
+        metadata = json.loads((output/'dc_metadata.json').read_text())
+        self.assertEqual(metadata['clock_period_ns'],12.5)
+        self.assertEqual(metadata['library_sha256'],hashlib.sha256(Path(self.env['DC_LIB']).read_bytes()).hexdigest())
+        self.assertIn('exact_area',(output/'area_summary.csv').read_text())
+        prior_log = self.log.read_bytes()
+        second = self.run_loader('fir7')
+        self.assertNotEqual(second.returncode,0)
+        self.assertIn('Use a new DC_AREA_OUTPUT',second.stderr)
+        self.assertEqual(self.log.read_bytes(),prior_log)
+
 
 if __name__ == '__main__':
     unittest.main()

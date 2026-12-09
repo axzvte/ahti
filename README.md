@@ -4,6 +4,8 @@
 
 新增 [FIR与FFT运行说明](circuit_processing/FIR_FFT.md)。默认运行九个应用；设置 `CIRCUIT_APPS="fir7 fft8"` 可只运行这两个新增应用，沿用已有的两次RC统计，结果保存到新的实验目录。
 
+新增[精确、基准近似与植入后面积对照](circuit_processing/AREA_COMPARISON.md)：`bash run.sh area-compare`沿用原RTL生成器和DC流程，加入精确参考，默认综合九个应用，无需重跑850张图像。
+
 新增区域检测实验：**单次U²-Net / U²-Net＋RC / 两次U²-Net**，默认采用OpenCV Telea邻域修复遮掩主体，包含逐图与固定矩形评价、八格预览及断点继续。VSCode / WSL运行说明见 [两次U²-Net对照实验](roi_selection/DUAL_U2NET.md)。
 
 850张实验完成后，可运行 `roi_selection/visualize_fixed_regions.py`，直接读取两次并集的已保存计数，查看80%—90%各频率阈值的高频像素、固定矩形及原图覆盖；同时生成PNG对比图和本地HTML交互页面，无需重跑模型。命令见 [固定区域可视化](roi_selection/DUAL_U2NET.md#6-不同频率阈值的固定区域可视化)。

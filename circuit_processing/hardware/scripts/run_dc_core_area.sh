@@ -31,8 +31,26 @@ export DC_LIB="$(realpath -- "$DC_LIB")"
 export DC_RTL="$bundle/rtl"
 dc_shell=$(realpath -s -- "$dc_shell")
 mkdir -p "$project_dir/circuit_processing/results/dc_area"
-run_dir=$(mktemp -d "$project_dir/circuit_processing/results/dc_area/run.XXXXXX")
+if [[ -n "${DC_AREA_OUTPUT:-}" ]]; then
+    run_dir=$(realpath -m -- "$DC_AREA_OUTPUT")
+    mkdir -p -- "$(dirname -- "$run_dir")"
+    mkdir -- "$run_dir" || { echo "Use a new DC_AREA_OUTPUT: $run_dir" >&2; exit 1; }
+else
+    run_dir=$(mktemp -d "$project_dir/circuit_processing/results/dc_area/run.XXXXXX")
+fi
 cp "$bundle/manifest.json" "$run_dir/rtl_manifest.json"
+python3 - "$bundle" "$run_dir" "$dc_shell" <<'PY'
+import hashlib,json,math,os,sys
+from pathlib import Path
+period=float(os.environ['DC_PERIOD'])
+if not math.isfinite(period) or period<=0:
+    raise ValueError('DC_PERIOD must be a positive finite clock period in ns')
+library=Path(os.environ['DC_LIB'])
+metadata=dict(schema=1,rtl_bundle=sys.argv[1],dc_launcher=sys.argv[3],
+              library=str(library),library_sha256=hashlib.sha256(library.read_bytes()).hexdigest(),
+              clock_period_ns=period,area_metric='Design Compiler Total cell area; not die area')
+(Path(sys.argv[2])/'dc_metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
+PY
 echo "Results: $run_dir"
 while read -r app variant; do
     out="$run_dir/${app}_${variant}"

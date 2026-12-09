@@ -2,6 +2,8 @@
 
 当前九个应用是 7×7 高斯、7×7 Sobel、复用 8×8 DCT、复用 9/7 DWT、7抽头FIR、8点FFT、16抽头FIR、3×3卷积与2×2矩阵乘法。它们使用同一个 C 编码器、误差传播器和基准优先选择器。新增应用参数、面积边界和单独运行命令见 [FIR与FFT](FIR_FFT.md)。
 
+原RTL生成与DC流程的[精确／基准近似／植入后面积对照](AREA_COMPARISON.md)使用`bash run.sh area-compare`，默认覆盖九个应用，无需重跑图像处理。
+
 可选的开源 HLS 验证见 [Bambu FIR7 C→RTL](hls/bambu/README.md)：独立生成精确版/5TE版并对照 C 与 RTL，提供 DC 综合入口；不改变以下主流程。
 
 仅针对FIR7的[8位无符号外部IP迁移与面积对照](hls/bambu/ADD8U.md)包含1个精确、5个近似单元，保留其他应用及原12位库。
