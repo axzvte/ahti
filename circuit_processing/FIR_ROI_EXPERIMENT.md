@@ -2,6 +2,8 @@
 
 本实验使用原 C/IR 派生 RTL 和 DC 流程，单独比较 ROI 判断。四个版本共用同一份冻结配置、FIR7 算术核心、近似单元、翻转位置、9 位横纵计数器和握手协议。原有应用运行入口及默认 RTL 保持不变。
 
+比较计数更新和边界标志的新实验见 [FIR7位置更新对照](FIR_POSITION_EXPERIMENT.md)，使用 `--suite position`。本文中的旧命令默认仍运行四组范围判断。
+
 | CSV 中的 `method` | RTL 版本 | 改动 |
 | --- | --- | --- |
 | `original` | `fir7_processed` | 原来的四次 9 位坐标比较 |

@@ -83,7 +83,7 @@ def area_roi_test(bbox, step):
     return f"x>={width}'d{left} && x<{width}'d{right} && y>={width}'d{top} && y<{width}'d{bottom}"
 
 
-def emit_area_stencil(profile, plan, app, version, bbox, *, roi_logic=None):
+def emit_area_stencil(profile, plan, app, version, bbox, *, roi_logic=None, control_logic=None):
     """Wrap the same window datapath in all variants and add ROI control to C."""
     top = f'{app}_{version}'
     processed = version == 'processed'
@@ -109,6 +109,10 @@ wire interior=x>=9'd{left} && x<9'd{FRAME_SIDE-right} &&
  y>=9'd{top_edge} && y<9'd{FRAME_SIDE-bottom};
 {roi_declarations}wire flip_enable=accept && interior && ({roi_condition});
 """
+        if control_logic is not None:
+            if roi_logic is not None:
+                raise ValueError('Choose either a predicate override or a complete control override')
+            control = control_logic
         enable = 'flip_enable'
     operands = ''.join(f" .{item['id']}($signed({{24'd0,samples[{8*i} +: 8]}})),\n"
                        for i, item in enumerate(inputs))

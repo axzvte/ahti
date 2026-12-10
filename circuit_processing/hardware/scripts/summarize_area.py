@@ -10,7 +10,8 @@ import sys
 
 def summarize(directory):
     manifest = json.loads((directory/'rtl_manifest.json').read_text())
-    if manifest.get('roi_comparison', {}).get('kind') == 'fir7_roi_comparison_v1':
+    if manifest.get('roi_comparison', {}).get('kind') in (
+            'fir7_roi_comparison_v1', 'fir7_position_comparison_v1'):
         from fir_roi_experiment import summarize_roi
         return summarize_roi(directory, manifest)
     applications = list(dict.fromkeys(target['application'] for target in manifest['targets']))
