@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "description": "Independent five-application baseline preset. Reload current C kernels, apply these fixed groups, then certify again. Unlisted marked groups are exact. Original audited signed-12 approximate library; no image-based fitting.",
+  "applications": {
+    "dct_shared": {"marked_groups": 32, "approximate_groups": {"5QC": [8, 10, 26, 27]}},
+    "fir16": {"marked_groups": 15, "approximate_groups": {"5TE": [0, 1, 2, 3, 4, 5, 6, 7]}},
+    "fft8": {"marked_groups": 48, "approximate_groups": {"5QC": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46]}},
+    "matmul2": {"marked_groups": 4, "approximate_groups": {"5TE": [0, 1, 2, 3]}},
+    "conv3": {"marked_groups": 8, "approximate_groups": {"5QC": [0, 1, 2, 3, 4, 5]}}
+  }
+}
