@@ -64,7 +64,8 @@ def selected_phase(profile, core, plan):
     return chosen[0]//32, next(x['id'] for x in cm if x['unit_node']==plan['unit_node'])
 
 
-def emit_dct(root:Path,profile:dict,plan:dict,version:str,bbox:list,*,area_scope=True)->str:
+def emit_dct(root:Path,profile:dict,plan:dict,version:str,bbox:list,*,area_scope=True,
+             position_logic=None,roi_condition=None)->str:
     if version not in ('baseline','processed'): raise ValueError('Unknown RTL version')
     if plan['mode']!='ir_internal': raise ValueError('DCT requires internal certified configuration')
     core=core_profile(Path(root),profile['baseline'])
@@ -80,6 +81,11 @@ def emit_dct(root:Path,profile:dict,plan:dict,version:str,bbox:list,*,area_scope
     roi_reset = 'block_inside<=0;' if version == 'processed' else ''
     roi_capture = f"   block_inside<={area_roi_test(bbox, 8)};\n" if version == 'processed' else ''
     position = area_position(8) if version == 'processed' else ''
+    if version == 'processed':
+        if position_logic is not None:
+            position = position_logic
+        if roi_condition is not None:
+            roi_capture = f"   block_inside<={roi_condition};\n"
     ready = 'active && !busy && !frame_start && rst_n' if version == 'processed' else '!busy && !frame_start && rst_n'
     position_control = position + f'assign in_ready={ready};\n'
     code=f'''// One source-derived 32-group forward core, reused for rows then columns.

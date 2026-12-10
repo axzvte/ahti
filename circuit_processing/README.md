@@ -10,6 +10,8 @@
 
 [FIR7 位置更新对照](FIR_POSITION_EXPERIMENT.md)使用同一入口的 `--suite position`，比较原二进制计数、二进制加边界标志、LFSR加边界标志，并拆分新增组合/时序面积。
 
+[其余八个应用的位置更新对照](POSITION_APPS_EXPERIMENT.md)使用 `hardware/scripts/position_experiment.py`，保留各应用像素/条带/块接收方式和调度，按相同三组实现验证整帧输出并汇总面积；也支持统一运行全部九个应用。
+
 仅针对FIR7的[8位无符号外部IP迁移与面积对照](hls/bambu/ADD8U.md)包含1个精确、5个近似单元，保留其他应用及原12位库。
 
 C 内核通过 AST 编码成有类型的标量 SSA 图。`id` 对应展开运算实例，`unit_node` 对应可复用的加法器组。图片用于后续验证。

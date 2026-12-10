@@ -27,7 +27,7 @@ def _lane_adder(units, name, groups, lhs, rhs):
     return '\n'.join(lines)
 
 
-def emit_shared_dwt(root, profile, plan, version, bbox):
+def emit_shared_dwt(root, profile, plan, version, bbox, *, position_logic=None, roi_condition=None):
     """Generate a baseline or processed shared DWT top."""
     if version not in ('baseline', 'processed'):
         raise ValueError('Unknown shared DWT version')
@@ -69,12 +69,14 @@ def emit_shared_dwt(root, profile, plan, version, bbox):
     flip_result = 'lift_result'
     if version == 'processed':
         ready += ' && active'
-        control = f"""{area_position(8)}
+        position = area_position(8) if position_logic is None else position_logic
+        condition = area_roi_test(bbox, 8) if roi_condition is None else roi_condition
+        control = f"""{position}
 reg flip_tile;
 always @(posedge clk or negedge rst_n) begin
   if (!rst_n) flip_tile <= 1'b0;
   else if (frame_start) flip_tile <= 1'b0;
-  else if (accept) flip_tile <= {area_roi_test(bbox, 8)};
+  else if (accept) flip_tile <= {condition};
 end
 wire flip_site = flip_tile && final_predict && line == 3'd{line} && lane == 2'd{lane};
 """

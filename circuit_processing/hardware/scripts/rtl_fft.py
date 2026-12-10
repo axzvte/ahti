@@ -69,7 +69,7 @@ def selected_site(profile, core, plan):
     return forward[chosen[0]]['id']
 
 
-def emit_fft8(root, profile, plan, version, bbox):
+def emit_fft8(root, profile, plan, version, bbox, *, control_logic=None):
     if version not in ('baseline', 'processed') or plan['mode'] != 'ir_internal':
         raise ValueError('FFT8 requires a certified internal configuration')
     core = core_profile(root, profile['baseline'])
@@ -94,6 +94,8 @@ roi_rect_position #(.STEP_X(8),.STEP_Y(1)) position(
 assign in_ready=active && rst_n && !frame_start;
 wire flip_enable=accept && x>=6'd{left} && x<6'd{right} && y>=9'd{top} && y<9'd{bottom};
 '''
+        if control_logic is not None:
+            control = control_logic
         enable = 'flip_enable'
     inputs = ',\n'.join(f' .p{i}($signed({{24\'d0,samples[{8*i} +: 8]}}))' for i in range(8))
     outputs = ',\n'.join(f' .y{i}(coefficients[{32*i} +: 32])' for i in range(16))

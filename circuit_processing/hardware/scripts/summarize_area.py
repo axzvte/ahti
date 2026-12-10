@@ -10,6 +10,9 @@ import sys
 
 def summarize(directory):
     manifest = json.loads((directory/'rtl_manifest.json').read_text())
+    if manifest.get('position_comparison', {}).get('kind') == 'applications_position_comparison_v1':
+        from position_experiment import summarize as summarize_positions
+        return summarize_positions(directory)
     if manifest.get('roi_comparison', {}).get('kind') in (
             'fir7_roi_comparison_v1', 'fir7_position_comparison_v1'):
         from fir_roi_experiment import summarize_roi

@@ -130,7 +130,7 @@ endmodule
 """
 
 
-def emit_area_square_tile(profile, plan, app, version, bbox):
+def emit_area_square_tile(profile, plan, app, version, bbox, *, control_logic=None):
     """Parallel byte outputs for square tiles, with the same accepted-frame counter."""
     height, width = profile['ir']['tile']
     if height != width or width <= 1 or FRAME_SIDE % width:
@@ -148,6 +148,8 @@ def emit_area_square_tile(profile, plan, app, version, bbox):
 {area_position(width)}assign in_ready=active && rst_n && !frame_start;
 wire flip_enable=accept && ({area_roi_test(bbox,width)});
 '''
+        if control_logic is not None:
+            control = control_logic
         enable = 'flip_enable'
     inputs = profile['ir']['inputs']
     outputs = profile['ir']['outputs']
