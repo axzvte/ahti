@@ -19,6 +19,7 @@ import circuit_ir
 import circuit_sources
 import fixed_roi_pipeline as pipeline
 import position_experiment as position
+import compensation_study as study
 from roi_input import load_roi_rectangle
 from reporting import read_csv, write_csv, write_workbook, psnr_stats, unit_usage, numeric_image_rows
 
@@ -86,7 +87,9 @@ def prepare(args):
     missing = [n for n in range(args.start, args.start+args.count) if not (data/f'{n}.jpg').is_file()]
     if missing:
         raise ValueError(f'Missing source JPGs, first IDs: {missing[:10]}')
-    preset = read(args.preset)
+    is_study = getattr(args, 'compensation_study', False)
+    preset_path = args.preset or HERE/('strong_baselines.json' if is_study else 'baselines.json')
+    preset = read(preset_path)
     profiles = preset_profiles(preset)
     output.mkdir(parents=True)
     save(output/'baseline_preset.json', preset)
@@ -96,14 +99,31 @@ def prepare(args):
     pipeline.freeze(Args(roi_run=args.roi_run, threshold=90, baseline='original', reference=None,
         circuit=[output/f'baseline_profiles/{a}.json' for a in APPS], min_bit=4,
         max_evaluations=512, max_candidates=128, output=output/'frozen.json'))
+    if is_study:
+        reference_preset = read(HERE/'baselines.json')
+        save(output/'reference_preset.json', reference_preset)
+        (output/'reference_profiles').mkdir()
+        for app, profile in preset_profiles(reference_preset).items():
+            save(output/f'reference_profiles/{app}.json', profile)
+        pipeline.freeze(Args(roi_run=args.roi_run, threshold=90, baseline='original', reference=None,
+            circuit=[output/f'reference_profiles/{a}.json' for a in APPS], min_bit=4,
+            max_evaluations=512, max_candidates=128, output=output/'reference_frozen.json'))
+        config = study.configure(read(output/'frozen.json'), read(output/'reference_frozen.json'),
+                                 sha(output/'reference_frozen.json'))
+        save(output/'frozen.json', config)
     position.generate(output/'hardware', frozen=output/'frozen.json', applications=APPS)
+    if is_study:
+        study.add_flip_targets(output/'hardware', config, save)
     pipeline.prepare_images(Args(source=data, output=output/'input_320', start=args.start, count=args.count))
     protected = ['baseline_preset.json', 'frozen.json', 'input_320/images.json']
     protected += [f'baseline_profiles/{app}.json' for app in APPS]
+    if is_study:
+        protected += ['reference_preset.json','reference_frozen.json']
+        protected += [f'reference_profiles/{app}.json' for app in APPS]
     save(output/'experiment.json', dict(schema=1, applications=APPS, start=args.start, count=args.count,
         created=stamp(), timezone='Asia/Shanghai', source_images=str(data),
         baseline_policy='Independent preset, freshly encoded/certified/frozen; no fitting on these images',
-        final_position_method='lfsr_events', files={p:sha(output/p) for p in protected},
+        compensation_study=is_study, final_position_method='lfsr_events', files={p:sha(output/p) for p in protected},
         implementation=implementation()))
     return output
 
@@ -190,16 +210,21 @@ def images(output, *, binary=None, jobs=4):
 
 
 def verification(output):
-    load(output)
+    meta, _ = load(output)
     hardware = output/'hardware'
     receipt = hardware/'verification/verification.json'
+    record = None
     if receipt.exists():
         record = read(receipt)
-        if (record.get('status') == 'passed' and record.get('manifest_sha256') == sha(hardware/'rtl_320/manifest.json')
+        if not (record.get('status') == 'passed' and record.get('manifest_sha256') == sha(hardware/'rtl_320/manifest.json')
                 and record.get('checker_sha256') == sha(Path(position.__file__))
                 and set(record.get('applications', {})) == set(APPS)):
-            return record
-    return position.verify(hardware)
+            record = None
+    if record is None:
+        record = position.verify(hardware)
+    if meta.get('compensation_study'):
+        study.verify_flip_targets(hardware, save)
+    return record
 
 
 def dc(output):
@@ -210,11 +235,13 @@ def dc(output):
     command(['bash', ROOT/'hardware/scripts/run_dc_core_area.sh', 'all'],
             output/'logs'/f'{directory.name}_dc.log', env=env)
     shutil.copy2(hardware/'verification/verification.json', directory/'verification.json')
+    if (hardware/'flip_verification/verification.json').is_file():
+        shutil.copy2(hardware/'flip_verification/verification.json', directory/'flip_verification.json')
     if sha(directory/'rtl_manifest.json') != sha(hardware/'rtl_320/manifest.json'):
         raise ValueError('DC synthesized a different manifest')
     files = {p.relative_to(directory).as_posix():sha(p) for p in directory.rglob('*')
              if p.is_file() and (p.suffix == '.rpt' or p.name in
-                ('area_summary.csv', 'rtl_manifest.json', 'dc_metadata.json', 'verification.json'))}
+                ('area_summary.csv', 'rtl_manifest.json', 'dc_metadata.json', 'verification.json','flip_verification.json'))}
     save(output/'dc_latest.json', dict(directory=str(directory), files=files))
     return directory
 
@@ -269,6 +296,14 @@ def report(output):
             summary.update({f'{key}_{k}':v for k,v in stats.items()})
         summary.update(global_pass=sum(r['global_pass'] == 'True' for r in data),
                        roi_decreased=sum(r['roi_decreased'] == 'True' for r in data))
+        if meta.get('compensation_study'):
+            for key in ('flip_only_global_psnr','flip_only_roi_psnr'):
+                summary.update({f'{key}_{k}':v for k,v in psnr_stats(data,key).items()})
+            summary.update(study.measured_counts(data),
+                replacement_count=len(plan['unit_replacements'])+len(plan['exact_nodes']),
+                certificate_requires_replacement=True,
+                flip_only_mse_bound=config['study']['applications'][app]['flip_only_mse_bound'],
+                processed_mse_bound=plan['global_mse_bound'])
         area = areas.get(app)
         for key, source in dict(exact_area='exact_area', baseline_area='baseline_area', processed_area='total_area',
             added_area='added_area', added_percent='added_percent', saved_position_area='saved_added_area',
@@ -277,6 +312,12 @@ def report(output):
         if area:
             summary['baseline_saving_percent'] = 100*(summary['exact_area']-summary['baseline_area'])/summary['exact_area']
             summary['processed_saving_percent'] = 100*(summary['exact_area']-summary['processed_area'])/summary['exact_area']
+        if meta.get('compensation_study'):
+            flip_area = study.read_area(dc_dir/f'{app}_{study.FLIP_VERSION}/area.rpt') if dc_dir else None
+            summary.update(flip_only_area=flip_area,
+                flip_overhead=flip_area-summary['baseline_area'] if area else None,
+                compensation_overhead=summary['processed_area']-flip_area if area else None,
+                control_area_scope='flip-only and final both use the same LFSR controller')
         summary['area_status'] = 'DC_complete_read_timing_and_constraints' if area else 'pending'
         summaries.append(summary)
         bundle = output/'hardware/rtl_320/rtl'/app
@@ -298,18 +339,25 @@ def report(output):
             sample_protocol='advance only on accepted samples; preserve reset/restart/stall/frame-end semantics',
             trigger='fixed position + valid/phase; no data interval detector',
             flip_phase=g.get('flip_phase'), latency=g['latency']))
+        if meta.get('compensation_study'):
+            fixed[-1].update(config['study']['applications'][app])
     tables = {'summary':summaries, 'per_image':rows, 'unit_usage':usage,
               'rtl_ip_instances':instances, 'fixed_config':fixed}
     for name, records in tables.items():
         write_csv(output/f'{name}.csv', records)
     save(output/'configurations.json', dict(baseline_preset=read(output/'baseline_preset.json'),
-        fixed=fixed, frozen_sha256=sha(output/'frozen.json'), binary=read(output/'binary.json')))
+        fixed=fixed, frozen_sha256=sha(output/'frozen.json'), binary=read(output/'binary.json'),
+        compensation_study=config['study'] if meta.get('compensation_study') else None))
     labels = dict(application='应用', images='图片数', exact_area='精确电路面积', baseline_area='基准电路面积',
         processed_area='处理后面积（LFSR）', added_area='额外面积', added_percent='额外面积占比（%）',
         saved_position_area='相对原定位节省面积',
         baseline_global_psnr_mean='处理前全图PSNR均值', baseline_global_psnr_minimum='处理前全图PSNR最低',
         processed_global_psnr_mean='处理后全图PSNR均值', processed_global_psnr_minimum='处理后全图PSNR最低',
         processed_roi_psnr_mean='处理后ROI PSNR均值', processed_roi_psnr_minimum='处理后ROI PSNR最低')
+    labels.update(flip_only_global_psnr_mean='仅扰动全图PSNR均值', flip_only_global_psnr_minimum='仅扰动全图PSNR最低',
+        flip_only_roi_psnr_mean='仅扰动ROI PSNR均值', flip_only_roi_psnr_minimum='仅扰动ROI PSNR最低',
+        replacement_count='静态替换组数', measured_restored_global_pass='实测从不通过恢复到通过张数',
+        flip_only_area='仅扰动面积（LFSR）', flip_overhead='仅扰动额外面积', compensation_overhead='单元替换净面积差')
     numeric_rows = numeric_image_rows(rows)
     workbook_tables = [(title, numeric_rows if title == 'per_image' else records,
                         [(labels.get(k,k), k) for k in records[0]]) for title, records in tables.items()]
@@ -320,6 +368,8 @@ def report(output):
     save(output/'report.json', dict(status='complete' if areas else 'images_complete_area_pending',
         applications=APPS, count=meta['count'], roi=BOX, roi_source=config['roi_source'],
         images_directory=str(image_dir), comparisons=str(image_dir/'comparisons'),
+        flip_only_comparisons=str(image_dir/'flip_only_comparisons') if meta.get('compensation_study') else None,
+        compensation_study=meta.get('compensation_study',False),
         dc_directory=str(dc_dir) if dc_dir else None,
         quality_pass=all(r['global_pass'] == 'True' for r in rows),
         psnr_scope='C++ typed-IR outputs vs exact output of the same application; arithmetic mean of per-image dB; +inf retained, finite_mean also supplied',
@@ -328,6 +378,7 @@ def report(output):
         transform_scope='DCT/FFT: forward hardware only; exact inverse reconstruction is software-only in every image version',
         unit_scope='Original signed-12 approximate adders; unsigned-8 pixels do not imply all intermediate operands are unsigned-8',
         fixed_configuration='One frozen configuration per application for all images; no per-image fitting',
+        compensation_interpretation='Certificate over budget does not establish measured PSNR below 30 dB; measured_restored_global_pass counts only actual threshold crossings',
         summaries=summaries))
     print(f'Report: {output/"report.xlsx"}\nSummary: {output/"summary.csv"}\nComparisons: {image_dir/"comparisons"}', flush=True)
     return summaries
@@ -341,7 +392,9 @@ def main():
     parser.add_argument('--data', type=Path)
     parser.add_argument('--start', type=int, default=1)
     parser.add_argument('--count', type=int, default=200)
-    parser.add_argument('--preset', type=Path, default=HERE/'baselines.json')
+    parser.add_argument('--preset', type=Path, help='Default baselines.json, or strong_baselines.json in compensation-study mode')
+    parser.add_argument('--compensation-study', action='store_true',
+                        help='Higher-WCE baseline study, with nonempty replacements and matched flip-only controls')
     parser.add_argument('--binary', type=Path, help='Optional prebuilt verifier; default builds fresh via CMake')
     parser.add_argument('--jobs', type=int, default=4)
     args = parser.parse_args()

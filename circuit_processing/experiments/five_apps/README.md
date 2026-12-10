@@ -39,6 +39,48 @@ python circuit_processing/experiments/five_apps/run.py all \
 
 如需调整基准，复制并编辑预设，用 `--preset 新文件.json` 在**新结果目录**运行。未列出的加法组保持精确；非法组号、重复分配、不能通过全局30 dB误差上界认证的组合会被拒绝。整个数据批次使用每应用一套固定配置，不按图片调整。当前沿用经过审计的12位有符号近似加法单元；8位像素输入不意味着中间运算也只有8位。
 
+## 较强近似基准与补偿对照
+
+上一轮默认预设的五个应用都未发生单元替换。要用较强近似基准观察替换，使用新模式和**新结果目录**：
+
+```bash
+export EXP_RUN="$PWD/circuit_processing/results/five_apps_strong_200_$(date +%Y%m%d_%H%M%S)"
+python circuit_processing/experiments/five_apps/run.py all \
+  --compensation-study \
+  --roi-run "$PWD/roi_selection/results/dual_rc_850" \
+  --data "$HOME/datasets/PASCAL-S/datasets/imgs/pascal" \
+  --start 1 --count 200 \
+  --output "$EXP_RUN"
+```
+
+默认读取独立文件 `strong_baselines.json`，不会覆盖原来的 `baselines.json`。也可以用 `--preset` 指定另一套预设。ROI、图像编号、运算结构、量化规则和LFSR定位方式保持原有口径。
+
+| 应用 | 相对上一轮的基准变化 | 当前选择器的补偿结果（组号） |
+|---|---|---|
+| DCT | 组8：5QC→5L8，WCE 1→2 | 组8：5L8→5QC |
+| FIR16 | 组0–7：5TE→5PD，WCE 9→19 | 组0、1、2：5PD→5TE |
+| FFT8 | 偶数组0–46：5QC→5L8，WCE 1→2 | 组0、4、8、10、14：5L8→5QC |
+| 2×2矩阵乘法 | 组0、2、3：5TE→5Z0；组1：5TE→5PD，WCE分别9→86、9→19 | 组0、2：5Z0→5PD |
+| 3×3卷积 | 组0–5：5QC→5TE，WCE 1→9 | 组0–4：5TE→5RP |
+
+这里的“近似程度更大”指所换IP的已审计最坏误差WCE增大；不预先假定每张图片的实测误差都变大，也不保证面积一定变小。五套新基准在加入扰动前，仍各自通过全局30 dB的误差上界认证。
+
+程序重新冻结原预设作为参考，把上一轮选中扰动的**结构估计强度**作为本轮下限，然后使用原有选择器重新选点和替换。节点、位号或DCT阶段可以与上一轮不同，会写入配置。本轮“仅扰动”与“替换后”两个对照始终使用**相同节点、位号和LFSR定位电路**，只改变算术单元。
+
+只有所选扰动在新基准上的范围安全检查通过、误差上界超过预算，且真正替换后能恢复认证，才接受这套配置；不添加无作用的替换。若自定义预设不能满足这些条件，程序会明确报错。MSE预算为 `255²/1000 = 65.025`。
+
+报告增加以下数据：
+
+- `flip_only_global_psnr_*`、`flip_only_roi_psnr_*`：仅扰动、不替换的实测质量。
+- `replacement_count`：实际静态替换的加法组数，配置表列出原单元、新单元和组号。
+- `flip_only_global_fail`：仅扰动时实测全局PSNR低于30 dB的图片数。
+- `measured_restored_global_pass`：仅扰动不通过、替换后通过的真实图片数。若为0就如实报告0，不把“误差界超预算”当成“实测失败”。
+- `flip_only_area`：仅扰动的LFSR电路面积；`flip_overhead` 为其相对新基准的净差；`compensation_overhead` 为同LFSR定位下替换前后的净面积差；`added_area`仍为最终电路相对新基准的总净差。差值可能因完整电路重新映射而为负，不是模块独立面积。
+- `images/运行编号/flip_only_comparisons/`：仅扰动的精确/基准/扰动对比图；原 `comparisons/` 保留最终配置对比图。
+- `hardware/flip_verification/verification.json`：仅扰动版本的二进制/LFSR整帧真实输出等价验证。
+
+本轮研究模式生成35个综合目标：每应用精确、基准、原定位仅扰动、原定位最终、二进制事件最终、LFSR最终，以及LFSR仅扰动。总表的正式“最终面积”仍只取LFSR最终版本。DC失败后的续跑命令仍是 `dc --output "$EXP_RUN"`，无需重复指定研究模式。
+
 ## 输出
 
 | 文件/目录（相对EXP_RUN） | 内容 |
