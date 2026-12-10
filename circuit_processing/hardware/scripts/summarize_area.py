@@ -10,6 +10,9 @@ import sys
 
 def summarize(directory):
     manifest = json.loads((directory/'rtl_manifest.json').read_text())
+    if manifest.get('roi_comparison', {}).get('kind') == 'fir7_roi_comparison_v1':
+        from fir_roi_experiment import summarize_roi
+        return summarize_roi(directory, manifest)
     applications = list(dict.fromkeys(target['application'] for target in manifest['targets']))
     rows = []
     include_exact = any(target['version'] == 'exact' for target in manifest['targets'])

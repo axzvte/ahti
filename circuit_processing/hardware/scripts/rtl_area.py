@@ -83,7 +83,7 @@ def area_roi_test(bbox, step):
     return f"x>={width}'d{left} && x<{width}'d{right} && y>={width}'d{top} && y<{width}'d{bottom}"
 
 
-def emit_area_stencil(profile, plan, app, version, bbox):
+def emit_area_stencil(profile, plan, app, version, bbox, *, roi_logic=None):
     """Wrap the same window datapath in all variants and add ROI control to C."""
     top = f'{app}_{version}'
     processed = version == 'processed'
@@ -95,6 +95,9 @@ def emit_area_stencil(profile, plan, app, version, bbox):
     ports = control = ''
     enable = "1'b0"
     if processed:
+        # Optional declarations/predicate for isolated ROI implementation studies.
+        # The default string is deliberately unchanged for existing experiments.
+        roi_declarations, roi_condition = roi_logic if roi_logic is not None else ('', area_roi_test(bbox, 1))
         ports = ' input wire clk,rst_n,frame_start,in_valid,\n output wire in_ready,\n'
         left = -min(item['dx'] for item in inputs)
         right = max(item['dx'] for item in inputs)
@@ -104,7 +107,7 @@ def emit_area_stencil(profile, plan, app, version, bbox):
 {area_position(1)}assign in_ready=active && rst_n && !frame_start;
 wire interior=x>=9'd{left} && x<9'd{FRAME_SIDE-right} &&
  y>=9'd{top_edge} && y<9'd{FRAME_SIDE-bottom};
-wire flip_enable=accept && interior && ({area_roi_test(bbox, 1)});
+{roi_declarations}wire flip_enable=accept && interior && ({roi_condition});
 """
         enable = 'flip_enable'
     operands = ''.join(f" .{item['id']}($signed({{24'd0,samples[{8*i} +: 8]}})),\n"
