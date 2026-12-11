@@ -1,4 +1,5 @@
 # DC bottom-up experiment: map added blocks before protecting their instances.
+source [file join [file dirname [info script]] cell_area.tcl]
 define_design_lib WORK -path [file join $env(DC_OUT) WORK]
 set_app_var target_library [list $env(DC_LIB)]
 set_app_var link_library [list * $env(DC_LIB)]
@@ -41,7 +42,7 @@ proc inventory {file} {
     set f [open $file w]
     puts $f "name\treference\tarea"
     foreach_in_collection c [get_cells -hierarchical -filter "is_hierarchical == false"] {
-        puts $f "[get_object_name $c]\t[get_attribute $c ref_name]\t[get_attribute $c area]"
+        puts $f "[get_object_name $c]\t[get_attribute $c ref_name]\t[mapped_cell_area $c]"
     }
     close $f
 }
@@ -57,7 +58,7 @@ proc protected_inventory {file} {
                 set full [get_object_name $c]
                 if {[string first "$prefix/" $full] == 0} {
                     set relative [string range $full [expr {[string length $prefix]+1}] end]
-                    lappend rows "$block\t$prefix\t$relative\t[get_attribute $c ref_name]\t[get_attribute $c area]"
+                    lappend rows "$block\t$prefix\t$relative\t[get_attribute $c ref_name]\t[mapped_cell_area $c]"
                 }
             }
         }

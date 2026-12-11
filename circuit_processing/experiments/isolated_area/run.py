@@ -184,12 +184,13 @@ def generate(output, frozen, applications=APPS):
         scope='mapped additional control + one output-bit XOR; excludes pre-existing scheduler/data/window buffers; '
               'arithmetic replacements are in the original core and reported as a separate integrated net change',
         implementation_sha256={str(p.relative_to(ROOT)):digest(p) for p in
-            [Path(__file__), HERE/'synth.tcl', *sorted((ROOT/'hardware/scripts').glob('*.py'))]})
+            [Path(__file__), HERE/'synth.tcl', HERE/'cell_area.tcl',
+             *sorted((ROOT/'hardware/scripts').glob('*.py'))]})
     save(output/'manifest.json', manifest)
     print(f'Prepared {len(jobs)} DC jobs: {output}', flush=True)
 
 
-def load(output):
+def load(output, *, report_only=False):
     output = Path(output).resolve()
     manifest = pipeline.read_json(output/'manifest.json')
     if manifest.get('kind') != KIND or digest(output/'frozen.json') != manifest['frozen_sha256']:
@@ -197,8 +198,14 @@ def load(output):
     for relative, expected in manifest['sha256'].items():
         if digest(output/'rtl_320'/relative) != expected:
             raise ValueError(f'Generated RTL changed: {relative}')
+    report_sources = {str(p.relative_to(ROOT)) for p in
+                      (Path(__file__), HERE/'synth.tcl', HERE/'cell_area.tcl')}
     for relative, expected in manifest['implementation_sha256'].items():
         if digest(ROOT/relative) != expected:
+            # Re-report the actual saved RTL; never regenerate under a different
+            # implementation. Other hardware/arithmetic source guards still apply.
+            if report_only and relative in report_sources:
+                continue
             raise ValueError(f'Experiment implementation changed: {relative}; prepare a new output')
     pipeline.check_frozen(pipeline.read_json(output/'frozen.json'))
     return output, manifest
@@ -310,20 +317,73 @@ def dc(output):
         for dep in j['deps']:
             if by_key[dep]['top'] not in j['protected']:
                 raise ValueError('Mapped dependency lacks preservation request')
-    summarize(output, run)
-    hashes = {str(p.relative_to(run)):digest(p) for p in sorted(run.rglob('*')) if p.is_file()}
-    save(run/'checksums.json', hashes)
-    save(output/'dc_latest.json', dict(directory=str(run), manifest_sha256=digest(output/'manifest.json'),
-        checksums_sha256=digest(run/'checksums.json')))
+    finish(output, run)
     print(f'Results: {run}', flush=True)
 
 
-def cell_table(path):
+def finish(output, run, *, report_only=False):
+    summarize(output, run, report_only=report_only)
+    hashes = {str(p.relative_to(run)):digest(p) for p in sorted(run.rglob('*'))
+              if p.is_file() and p.name != 'checksums.json'}
+    save(run/'checksums.json', hashes)
+    save(output/'dc_latest.json', dict(directory=str(run), manifest_sha256=digest(output/'manifest.json'),
+        checksums_sha256=digest(run/'checksums.json')))
+
+
+def inventory_rows(path, *, protected=False):
+    """Keep missing instance area as unknown, with named rows and diagnostics.
+
+    Measured totals always come from report_area. Older DC versions may omit
+    the instance area attribute; an empty value must neither become zero nor
+    cause a cell to be discarded from the preservation comparison.
+    """
+    path = Path(path)
     with Path(path).open() as stream:
-        rows = list(csv.DictReader(stream, delimiter='\t'))
-    if not rows or any(not math.isfinite(float(r['area'])) or float(r['area']) <= 0 for r in rows):
-        raise ValueError(f'Empty/invalid mapped leaf-cell table: {path}')
-    return sorted((r['name'], r['reference'], float(r['area'])) for r in rows)
+        reader = csv.DictReader(stream, delimiter='\t')
+        required = ['name', 'reference', 'area']+(['block','instance'] if protected else [])
+        if not reader.fieldnames or set(reader.fieldnames) != set(required):
+            raise ValueError(f'Invalid inventory header: {path}')
+        rows = []
+        seen = set()
+        for row in reader:
+            where = f'{path}:{reader.line_num}'
+            if None in row or any(row.get(k) is None for k in required):
+                raise ValueError(f'Malformed inventory row: {where}')
+            if any(not row[k].strip() for k in required if k != 'area'):
+                raise ValueError(f'Missing cell identity in inventory: {where}')
+            identity = tuple(row[k] for k in (('block','instance','name') if protected else ('name',)))
+            if identity in seen:
+                raise ValueError(f'Duplicate cell identity: {where}')
+            seen.add(identity)
+            raw = row['area'].strip()
+            value = None
+            if raw:
+                try:
+                    value = float(raw)
+                except ValueError as exc:
+                    raise ValueError(f'Invalid cell area {raw!r}: {where}, cell={row["name"]}') from exc
+                if not math.isfinite(value) or value <= 0:
+                    raise ValueError(f'Nonpositive/nonfinite cell area: {where}, cell={row["name"]}')
+            rows.append(row | dict(area=value))
+    if not rows and not protected:
+        raise ValueError(f'Empty mapped leaf-cell table: {path}')
+    return rows
+
+
+def cell_table(path):
+    return sorted((r['name'], r['reference'], r['area']) for r in inventory_rows(path))
+
+
+def same_cells(left, right):
+    """Same mapped identities imply the same library cell cost in the fixed DB.
+
+    Compare every available numeric area too; missing values are not imputed.
+    This is a cell-inventory check, not a connectivity/equivalence proof.
+    """
+    left, right = sorted(left), sorted(right)
+    return len(left) == len(right) and all(a[:-1] == b[:-1] and
+        (a[-1] is None or b[-1] is None or math.isclose(a[-1], b[-1], rel_tol=1e-8, abs_tol=1e-8))
+        for a, b in zip(left, right))
 
 
 def area(path):
@@ -340,38 +400,49 @@ def csv_save(path, rows):
         writer.writerows(rows)
 
 
-def summarize(output, run):
-    output, m = load(output)
+def summarize(output, run, *, report_only=False):
+    output, m = load(output, report_only=report_only)
     run = Path(run)
     if pipeline.read_json(run/'manifest.json') != m or pipeline.read_json(run/'verification.json').get('status') != 'passed':
         raise ValueError('DC/verified RTL manifests do not match')
     rows, block_rows = [], []
-    areas, timing = {}, {}
+    areas, timing, inventory_checks = {}, {}, {}
     for j in m['jobs']:
         key = j['key']
         areas[key] = area(run/key/'area.rpt')
         cells = cell_table(run/key/'cells.tsv')
-        if not math.isclose(sum(c[2] for c in cells), areas[key], rel_tol=1e-5, abs_tol=.002):
+        missing = sum(c[2] is None for c in cells)
+        inventory_checks[key] = dict(leaf_cells=len(cells), missing_instance_area=missing,
+            area_sum_check='unavailable' if missing else 'checked',
+            total_area_source='Design Compiler report_area: Total cell area')
+        if not missing and not math.isclose(sum(c[2] for c in cells), areas[key], rel_tol=1e-5, abs_tol=.002):
             raise ValueError(f'Cell inventory does not sum to report_area: {key}')
         timing[key] = (run/key/'timing_status.txt').read_text().strip()
         if not (timing[key].startswith('slack=') or timing[key] == 'no_constrained_path'):
             raise ValueError(f'Invalid timing status: {key}')
         before, after = run/key/'protected_before.tsv', run/key/'protected_after.tsv'
-        if before.read_bytes() != after.read_bytes():
+        old_protected = inventory_rows(before, protected=True)
+        protected = inventory_rows(after, protected=True)
+        def records(rows):
+            return [(r['block'], r['instance'], r['name'], r['reference'], r['area']) for r in rows]
+        if not same_cells(records(old_protected), records(protected)):
             raise ValueError(f'Mapped protected block changed during top compile: {key}')
+        if not j['protected'] and protected:
+            raise ValueError(f'Unexpected protected cells in {key}')
         if j['protected']:
-            with after.open() as stream:
-                protected = list(csv.DictReader(stream, delimiter='\t'))
+            if {r['block'] for r in protected} != set(j['protected']):
+                raise ValueError(f'Missing/unexpected protected blocks in {key}')
             for reference in j['protected']:
                 instances = {r['instance'] for r in protected if r['block'] == reference}
                 if len(instances) != 1:
                     raise ValueError(f'Expected exactly one used {reference} instance in {key}')
-                observed = sorted((r['name'], r['reference'], float(r['area'])) for r in protected if r['block'] == reference)
+                observed = sorted((r['name'], r['reference'], r['area']) for r in protected if r['block'] == reference)
                 expected = cell_table(run/reference/'cells.tsv')
-                if observed != expected:
+                if not same_cells(observed, expected):
                     raise ValueError(f'Integrated block differs from standalone mapped block: {key}/{reference}')
         if key.startswith('added_'):
-            block_rows.append(dict(block=key, mapped_area=areas[key], leaf_cells=len(cells), timing=timing[key]))
+            block_rows.append(dict(block=key, mapped_area=areas[key], leaf_cells=len(cells),
+                missing_instance_area=missing, area_sum_check=inventory_checks[key]['area_sum_check'], timing=timing[key]))
     for app in m['applications']:
         base, nf, np, lf, lp = (areas[f'{app}_{version}'] for version in
                                ('baseline','normal_flip','normal_final','locked_flip','locked_final'))
@@ -396,17 +467,82 @@ def summarize(output, run):
           'replacement_net_change is a whole-core integration difference, not a sum of isolated IP costs; '
           'separate-boundary synthesis can add cost and is not a lower bound or physical layout area',
         timing='slack is recorded, not assumed to pass; inspect timing.rpt/constraints.rpt before comparing at a common constraint',
-        metadata=pipeline.read_json(run/'dc_metadata.json'), applications=rows, added_blocks=block_rows)
+        metadata=pipeline.read_json(run/'dc_metadata.json'), applications=rows, added_blocks=block_rows,
+        inventory_checks=inventory_checks, reporter_sha256=digest(Path(__file__)),
+        preservation_check='all leaf names and library references compared before/after and against standalone; '
+          'numeric cell areas compared when present; fixed library identity is recorded in metadata; '
+          'missing instance areas are unknown, not zero; area-sum check is unavailable if any are missing')
     save(run/'report.json', result)
+
+
+def recover(output, dc_run=None):
+    """Rebuild reports from completed old DC jobs, without running DC or RTL."""
+    output, m = load(output, report_only=True)
+    if dc_run is None:
+        candidates = sorted(p for p in (output/'dc').glob('run_*') if p.is_dir())
+        if not candidates:
+            raise ValueError(f'No saved DC runs under {output/"dc"}')
+        dc_run = candidates[-1]
+    source = Path(dc_run).resolve()
+    if pipeline.read_json(source/'manifest.json') != m:
+        raise ValueError('Saved DC manifest differs from the experiment')
+    receipt = pipeline.read_json(source/'verification.json')
+    expected_apps = {f'{app}_{mode}' for app in m['applications'] for mode in ('flip','final')}
+    if (receipt.get('status') != 'passed' or receipt.get('manifest_sha256') != digest(output/'manifest.json')
+            or set(receipt.get('applications', {})) != expected_apps
+            or any(r.get('status') != 'passed' for r in receipt['applications'].values())):
+        raise ValueError('Saved full-frame verification receipt does not match the RTL manifest')
+    copied = ('area.rpt', 'timing.rpt', 'constraints.rpt', 'units.rpt', 'cells.tsv',
+              'protected_before.tsv', 'protected_after.tsv', 'timing_status.txt')
+    required = (*copied, 'mapped.v', 'mapped.ddc')
+    originals = {}
+    for j in m['jobs']:
+        for name in required:
+            path = source/j['key']/name
+            if not path.is_file() or not path.stat().st_size:
+                raise ValueError(f'Incomplete DC run: {path}; select a completed --dc-run')
+            originals[str(path.relative_to(source))] = digest(path)
+    metadata = pipeline.read_json(source/'dc_metadata.json')
+    if not re.fullmatch(r'[0-9a-f]{64}', metadata.get('library_sha256', '')):
+        raise ValueError('Saved DC run lacks its technology-library fingerprint')
+    result = output/'report_recovery'/('run_'+datetime.now(ZoneInfo('Asia/Shanghai')).strftime('%Y%m%d_%H%M%S_%f'))
+    result.mkdir(parents=True)
+    for name in ('manifest.json', 'verification.json'):
+        shutil.copy2(source/name, result/name)
+    metadata['report_recovery'] = dict(source_dc_run=str(source), original_files_sha256=originals,
+        action='read existing reports only; no DC invocation, no compile, no RTL change',
+        mapped_netlists_location='original source_dc_run; not duplicated in this report directory')
+    save(result/'dc_metadata.json', metadata)
+    for j in m['jobs']:
+        work = result/j['key']
+        work.mkdir()
+        for name in copied:
+            shutil.copy2(source/j['key']/name, work/name)
+    finish(output, result, report_only=True)
+    print(f'Recovered existing DC run: {source}\nResults: {result}', flush=True)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('all','prepare','verify','dc','report'))
-    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('action', choices=('all','prepare','verify','dc','report','recover'))
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument('--output', type=Path)
+    destination.add_argument('--latest', action='store_true', help='Recover/report the newest isolated_area_* experiment')
+    parser.add_argument('--dc-run', type=Path, help='Specific completed DC run for recover; default: newest attempt')
     parser.add_argument('--frozen', type=Path)
     parser.add_argument('--application', action='append', choices=APPS)
     args = parser.parse_args()
+    if args.latest:
+        if args.action not in ('recover','report'):
+            parser.error('--latest is only supported for recover/report')
+        candidates = [p for p in (ROOT/'results').glob('isolated_area_*') if (p/'manifest.json').is_file()]
+        if not candidates:
+            parser.error(f'No isolated_area_* experiments found under {ROOT/"results"}; supply --output')
+        args.output = max(candidates, key=lambda p:(p/'manifest.json').stat().st_mtime_ns)
+        print(f'Selected experiment: {args.output}', flush=True)
+    if args.dc_run is not None and args.action != 'recover':
+        parser.error('--dc-run is only supported for recover')
     if args.action in ('all','prepare'):
         if args.frozen is None:
             parser.error('--frozen is required for prepare/all; use the existing 200-image run/frozen.json')
@@ -415,8 +551,10 @@ def main():
         verify(args.output)
     if args.action in ('all','dc'):
         dc(args.output)
+    if args.action == 'recover':
+        recover(args.output, args.dc_run)
     if args.action == 'report':
-        output, _ = load(args.output)
+        output, _ = load(args.output, report_only=True)
         pointer = pipeline.read_json(output/'dc_latest.json')
         run = Path(pointer['directory'])
         if digest(run/'checksums.json') != pointer['checksums_sha256']:
@@ -424,7 +562,7 @@ def main():
         for name, expected in pipeline.read_json(run/'checksums.json').items():
             if digest(run/name) != expected:
                 raise ValueError(f'DC output changed: {name}')
-        summarize(output, run)
+        finish(output, run, report_only=True)
         print(run/'area_summary.csv')
 
 

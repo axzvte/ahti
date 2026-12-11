@@ -2,6 +2,33 @@
 
 该实验沿用已有五应用的 `frozen.json`、LFSR 定位、90% 矩形 `[129,140,188,199)` 和算术配置。只重新生成、验证和综合 RTL，不重新选择基准，不重跑图片，不修改旧结果。入口独立于原来的五应用运行器。
 
+## 已完成综合，但汇总提示空值
+
+如果全部作业执行后出现 `could not convert string to float: ''`，先更新代码，再只恢复报告：
+
+```bash
+(
+set -e
+cd ~/projects/ahti
+git pull --ff-only origin codex/dual-u2net-roi
+source .venv/bin/activate
+python3 circuit_processing/experiments/isolated_area/run.py recover --latest
+)
+```
+
+`--latest` 选择最近准备的 `results/isolated_area_*` 实验，并打印选中的路径。它只读取该实验最近一次 DC 作业的现有文件，不调用 DC、不重新仿真，也不修改已有网表和综合报告。若最新 DC 作业缺少必要文件，会列出具体路径并停止，不会自动混用更早的结果。
+
+也可以明确指定：
+
+```bash
+python3 circuit_processing/experiments/isolated_area/run.py recover \
+  --output circuit_processing/results/isolated_area_你的实验时间
+```
+
+可附加 `--dc-run 原DC子目录` 选择某次完整的综合。恢复前会检查原 RTL/配置指纹、匹配的完整仿真记录以及各作业输出。修复后的报告写入该实验的 `report_recovery/run_时间戳/`；原网表仍位于 `dc/run_时间戳/`，其路径及文件哈希保存在新报告的 metadata 中。报告仍输出 `area_summary.csv`、`added_blocks.csv` 和 `report.json`。
+
+此前的单元清单直接查询实例的 `area` 属性；部分工具返回空值时，旧汇总器会报上述错误。现在新综合会从实例所对应的工艺库单元读取面积，旧结果中的空值则保留为“未知”，绝不填零或删除该单元。各模块的面积始终取自已有 `area.rpt` 的 `Total cell area`。单元路径与库引用仍逐一检查；已有数值面积也会比较。缺失面积时，`report.json` 的 `inventory_checks` 和 `added_blocks.csv` 会明确记录 `missing_instance_area` 及 `area_sum_check=unavailable`，不声称完成逐单元面积求和核对。格式错误、无效数值或保护单元发生变化仍会停止并给出具体文件/行号。
+
 ## 统计方法
 
 每个应用同时综合以下五个整电路：
@@ -21,7 +48,7 @@
 
 先展平新增块内部层次并正常 `compile`，输出已映射 DDC。集成时加载 DDC，对对应实例施加 `set_dont_touch`，再综合原有核心和外围连接。没有对未映射 RTL 禁止优化，也没有冻结整个算术核心。
 
-每个保护实例的叶单元路径、库引用与面积在集成前后逐一比较，并与独立映射的单元清单比较；任一变化都会报错。这样可以确认独立测得的新增块确实被集成使用，而非只测了一个未连接的模块。
+每个保护实例的叶单元路径、库引用在集成前后逐一比较，并与独立映射的单元清单比较；可取得的数值面积也进行比较，任一不一致都会报错。面积口径由相同的工艺库指纹和模块 `report_area` 固定。该清单检查不等同于网表连接或形式等价证明。
 
 ## 执行
 

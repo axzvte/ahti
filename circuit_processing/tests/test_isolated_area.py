@@ -6,6 +6,7 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -63,10 +64,18 @@ proc get_cells {args} {
 }
 proc get_object_name {c} {return $c}
 proc get_attribute {c name} {
+    if {[string match TEST_LIB/* $c] && $name eq "area"} {
+        set cell [string range $c 9 end]
+        return $::areas($cell)
+    }
     if {$name eq "ref_name"} {return $::refs($c)}
-    if {$name eq "area"} {return $::areas($c)}
+    if {$name eq "area"} {record "instance_area $c"; return ""}
     if {$name eq "slack"} {return 1.0}
     error "Unimplemented TEST attribute"
+}
+proc get_lib_cells {args} {
+    if {[lindex $args end-1] ne "-of_objects"} {error "TEST expects linked library-cell lookup"}
+    return "TEST_LIB/[lindex $args end]"
 }
 proc foreach_in_collection {var collection body} {
     upvar 1 $var item
@@ -188,7 +197,9 @@ class IsolatedAreaTests(unittest.TestCase):
         library.write_text('TEST STUB, not a technology library')
         receipt = self.output/'verification/verification.json'
         receipt.parent.mkdir(exist_ok=True)
-        area.save(receipt, dict(status='passed', scope='TEST STUB for orchestration only'))
+        area.save(receipt, dict(status='passed', scope='TEST STUB for orchestration only',
+            manifest_sha256=area.digest(self.output/'manifest.json'),
+            applications={f'{app}_{mode}':dict(status='passed') for app in area.APPS for mode in ('flip','final')}))
         return dict(DC_LIB=str(library), DC_SHELL=str(launcher), DC_TEST_LOG=str(self.root/'dc_trace.txt'))
 
     @unittest.skipUnless(shutil.which('tclsh'), 'Tcl recorder required')
@@ -210,6 +221,7 @@ class IsolatedAreaTests(unittest.TestCase):
         self.assertIn('drive 0.0', selected)
         self.assertIn('load 0.0', selected)
         self.assertIn('library_sha256', result['metadata'])
+        self.assertFalse(any(' instance_area ' in line for line in lines))
 
     @unittest.skipUnless(shutil.which('tclsh'), 'Tcl recorder required')
     def test_silent_change_to_protected_cells_is_rejected(self):
@@ -217,6 +229,98 @@ class IsolatedAreaTests(unittest.TestCase):
              patch.object(area, 'verify'), patch.object(area.pipeline, 'check_frozen'):
             with self.assertRaisesRegex(ValueError, 'Protected|protected'):
                 area.dc(self.output)
+
+    def test_missing_instance_area_stays_unknown_and_bad_values_name_the_row(self):
+        path = self.root/'blank_area.tsv'
+        path.write_text('name\treference\tarea\nu1\tTEST_XOR\t\n')
+        self.assertEqual(area.cell_table(path), [('u1','TEST_XOR',None)])
+        self.assertTrue(area.same_cells(area.cell_table(path), [('u1','TEST_XOR',1.0)]))
+        self.assertFalse(area.same_cells(area.cell_table(path), [('u1','DIFFERENT_REFERENCE',1.0)]))
+        for value in ('garbage','nan','0','-1'):
+            path.write_text('name\treference\tarea\nu1\tTEST_XOR\t'+value+'\n')
+            with self.assertRaisesRegex(ValueError, r'blank_area.tsv:2'):
+                area.cell_table(path)
+        path.write_text('name\treference\tarea\nu1\tTEST_XOR\n')
+        with self.assertRaisesRegex(ValueError, 'Malformed inventory row'):
+            area.cell_table(path)
+
+    def test_reporting_update_does_not_bypass_other_hardware_guards(self):
+        path = self.output/'manifest.json'
+        original = path.read_bytes()
+        manifest = area.pipeline.read_json(path)
+        key = next(k for k in manifest['implementation_sha256'] if k.startswith('hardware/scripts/'))
+        manifest['implementation_sha256'][key] = '0'*64
+        try:
+            area.save(path, manifest)
+            with patch.object(area.pipeline, 'check_frozen'), self.assertRaisesRegex(ValueError, 'implementation changed'):
+                area.load(self.output, report_only=True)
+        finally:
+            path.write_bytes(original)
+
+    def test_latest_recovery_selects_manifest_timestamp_and_calls_no_synthesis(self):
+        root = self.root/'latest_selector'
+        for name, stamp in (('old',100), ('new',200)):
+            path = root/'results'/f'isolated_area_{name}'
+            path.mkdir(parents=True)
+            (path/'manifest.json').write_text('{}')
+            os.utime(path/'manifest.json', ns=(stamp,stamp))
+        with patch.object(area, 'ROOT', root), patch.object(area, 'recover') as recover, \
+             patch.object(area, 'dc', side_effect=AssertionError('must not synthesize')), \
+             patch.object(sys, 'argv', ['run.py','recover','--latest']):
+            area.main()
+        recover.assert_called_once_with(root/'results/isolated_area_new', None)
+
+    @unittest.skipUnless(shutil.which('tclsh'), 'Tcl recorder required')
+    def test_recover_legacy_blank_areas_without_dc_or_touching_originals(self):
+        with patch.dict(os.environ, self.stub()), patch.object(area, 'verify'), patch.object(area.pipeline, 'check_frozen'):
+            area.dc(self.output)
+        original = Path(area.pipeline.read_json(self.output/'dc_latest.json')['directory'])
+        case = self.root/'legacy_failed_output'
+        case.mkdir()
+        shutil.copytree(self.output/'rtl_320', case/'rtl_320')
+        shutil.copy2(self.output/'frozen.json', case/'frozen.json')
+        manifest = dict(self.manifest)
+        manifest['implementation_sha256'] = dict(manifest['implementation_sha256'])
+        manifest['implementation_sha256'][str(Path(area.__file__).relative_to(ROOT))] = '0'*64
+        area.save(case/'manifest.json', manifest)
+        failed = case/'dc/run_20261211_120000'
+        shutil.copytree(original, failed)
+        area.save(failed/'manifest.json', manifest)
+        receipt = area.pipeline.read_json(failed/'verification.json')
+        receipt['manifest_sha256'] = area.digest(case/'manifest.json')
+        area.save(failed/'verification.json', receipt)
+        (failed/'checksums.json').unlink()
+        for j in manifest['jobs']:
+            for name in ('cells.tsv','protected_before.tsv','protected_after.tsv'):
+                path = failed/j['key']/name
+                with path.open() as stream:
+                    lines = [line.rstrip('\n').split('\t') for line in stream]
+                for row in lines[1:]:
+                    row[-1] = ''
+                path.write_text('\n'.join('\t'.join(row) for row in lines)+'\n')
+        old_hashes = {str(p.relative_to(failed)):area.digest(p) for p in failed.rglob('*') if p.is_file()}
+        with patch.object(area.pipeline, 'check_frozen'), \
+             patch.object(area.subprocess, 'run', side_effect=AssertionError('recovery must not invoke DC or RTL')):
+            result = area.recover(case)
+        self.assertEqual(old_hashes,
+            {str(p.relative_to(failed)):area.digest(p) for p in failed.rglob('*') if p.is_file()})
+        report = area.pipeline.read_json(result/'report.json')
+        self.assertTrue(all(r['added_blocks_area'] == 3 for r in report['applications']))
+        self.assertTrue(all(r['area_sum_check'] == 'unavailable' and r['missing_instance_area'] > 0
+                            for r in report['inventory_checks'].values()))
+        self.assertIn('report_recovery', report['metadata'])
+        self.assertFalse((result/'added_bit_flip/mapped.ddc').exists())
+        # Repeated reporting must not put checksums.json inside its own hash list.
+        with patch.object(area.pipeline, 'check_frozen'):
+            area.finish(case, result, report_only=True)
+        checksums = area.pipeline.read_json(result/'checksums.json')
+        self.assertNotIn('checksums.json', checksums)
+        self.assertTrue(all(area.digest(result/name) == value for name,value in checksums.items()))
+        # Missing instance area cannot hide a genuine reference change.
+        path = failed/'fir16_locked_final/protected_after.tsv'
+        path.write_text(path.read_text().replace('TEST_FF', 'DIFFERENT_FF'))
+        with patch.object(area.pipeline, 'check_frozen'), self.assertRaisesRegex(ValueError, 'protected block changed'):
+            area.recover(case, failed)
 
 
 if __name__ == '__main__':
