@@ -66,3 +66,5 @@ python circuit_processing/scripts/fixed_roi_pipeline.py roi-info \
 FIR16、3×3卷积与2×2矩阵乘法见 [新基准应用](BENCHMARK_APPS.md)。矩阵乘法增加有符号整数动态乘法IR，需重新编译验证器；乘法保持精确，近似替换仍作用于加法组。矩阵输出按2×2块定位，整个块位于ROI时才翻转。新增应用的乘加节点数是综合前的算术图计数，常数优化和硬件复用之后的单元数与面积由DC给出。
 
 五应用（DCT、FIR16、FFT8、矩阵乘法、卷积）的独立200图实验入口见 [五应用完整实验](experiments/five_apps/README.md)，统一输出近似单元使用、固定配置、PSNR、LFSR定位版本面积和效果图。
+
+复用已冻结配置的[新增模块独立面积实验](experiments/isolated_area/README.md)，先映射新增定位/触发/XOR模块再保护其边界，同时保留普通整体优化结果，分别输出新增模块面积和整电路净变化；无需重跑图片。
