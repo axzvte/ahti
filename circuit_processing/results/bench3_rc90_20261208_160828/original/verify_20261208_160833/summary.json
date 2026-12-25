@@ -1,0 +1,31 @@
+{
+  "config_sha256": "dadbd769c3841d102eee1a46787afcfe787b00d75afe61dbf21b9352657f9dec",
+  "binary_sha256": "4b437245a15be0754e5803bdd88b632970530dc341742c264258746db3684fe6",
+  "applications": {
+    "fir16": {
+      "images": 850,
+      "completed": 850,
+      "global_pass": 850,
+      "roi_decreased": 850,
+      "joint_pass": 850,
+      "roi_decreased_vs_compensated": 850
+    },
+    "conv3": {
+      "images": 850,
+      "completed": 850,
+      "global_pass": 850,
+      "roi_decreased": 850,
+      "joint_pass": 850,
+      "roi_decreased_vs_compensated": 850
+    },
+    "matmul2": {
+      "images": 850,
+      "completed": 850,
+      "global_pass": 850,
+      "roi_decreased": 850,
+      "joint_pass": 850,
+      "roi_decreased_vs_compensated": 850
+    }
+  },
+  "failures": []
+}

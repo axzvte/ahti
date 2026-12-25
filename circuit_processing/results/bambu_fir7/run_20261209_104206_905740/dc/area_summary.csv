@@ -1,0 +1,2 @@
+application,exact_area,approx_5te_area,approx_minus_exact,delta_percent,scope
+fir7,1162.685999,4451.775975,3289.0899759999993,282.88720934361226,FIR7 arithmetic core + Bambu interface/controller; excludes ROI/bit-flip/image buffering

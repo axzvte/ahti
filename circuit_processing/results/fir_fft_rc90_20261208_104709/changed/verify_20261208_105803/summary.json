@@ -1,0 +1,122 @@
+{
+  "config_sha256": "9fe32cf7c2b1f6ca1c4264451276f465e31877f238c77f17c6fc9e220f19e734",
+  "binary_sha256": "4f6c05b5cca58e056ad51084b96921755482cd366dd098b507d34d0e7724901d",
+  "applications": {
+    "fir7": {
+      "images": 850,
+      "completed": 850,
+      "global_pass": 850,
+      "roi_decreased": 850,
+      "joint_pass": 850,
+      "roi_decreased_vs_compensated": 850
+    },
+    "fft8": {
+      "images": 850,
+      "completed": 850,
+      "global_pass": 850,
+      "roi_decreased": 850,
+      "joint_pass": 850,
+      "roi_decreased_vs_compensated": 850
+    }
+  },
+  "failures": [],
+  "compensation_study": {
+    "applications": {
+      "fir7": {
+        "baseline_change": {
+          "node": 0,
+          "previous_unit": "5TE",
+          "unit": "5PD",
+          "previous_wce": 9,
+          "wce": 19
+        },
+        "baseline_mse_bound": 36.000000000057874,
+        "status": "zero_replacement",
+        "node": "n1",
+        "bit": 8,
+        "exact_nodes": [],
+        "unit_replacements": [],
+        "flip_only_mse_bound": 63.86032287606356,
+        "processed_mse_bound": 63.86032287606356,
+        "baseline_global_pass": 850,
+        "flip_only_global_pass": 850,
+        "flip_only_roi_decreased": 850,
+        "restored_global_pass": 0,
+        "measured_psnr": {
+          "baseline_global_psnr": {
+            "mean": 46.912753376518054,
+            "minimum": 39.928429717347036
+          },
+          "baseline_roi_psnr": {
+            "mean": 47.46621519899233,
+            "minimum": 42.67535516356541
+          },
+          "flip_only_global_psnr": {
+            "mean": 34.91825358498925,
+            "minimum": 33.90438271053141
+          },
+          "flip_only_roi_psnr": {
+            "mean": 20.515690306593598,
+            "minimum": 20.150577449953914
+          },
+          "processed_global_psnr": {
+            "mean": 34.91825358498925,
+            "minimum": 33.90438271053141
+          },
+          "processed_roi_psnr": {
+            "mean": 20.515690306593598,
+            "minimum": 20.150577449953914
+          }
+        }
+      },
+      "fft8": {
+        "baseline_change": {
+          "node": 0,
+          "previous_unit": "5QC",
+          "unit": "5L8",
+          "previous_wce": 1,
+          "wce": 2
+        },
+        "baseline_mse_bound": 18.63324958076522,
+        "status": "zero_replacement",
+        "node": "n150",
+        "bit": 8,
+        "exact_nodes": [],
+        "unit_replacements": [],
+        "flip_only_mse_bound": 51.05713658845175,
+        "processed_mse_bound": 51.05713658845175,
+        "baseline_global_pass": 850,
+        "flip_only_global_pass": 850,
+        "flip_only_roi_decreased": 850,
+        "restored_global_pass": 0,
+        "measured_psnr": {
+          "baseline_global_psnr": {
+            "mean": 52.69085571050615,
+            "minimum": 52.31559138460982
+          },
+          "baseline_roi_psnr": {
+            "mean": 52.4252943395744,
+            "minimum": 51.961204033382096
+          },
+          "flip_only_global_psnr": {
+            "mean": 33.63153832265124,
+            "minimum": 33.51836905978242
+          },
+          "flip_only_roi_psnr": {
+            "mean": 18.99823555386103,
+            "minimum": 18.88460787725669
+          },
+          "processed_global_psnr": {
+            "mean": 33.63153832265124,
+            "minimum": 33.51836905978242
+          },
+          "processed_roi_psnr": {
+            "mean": 18.99823555386103,
+            "minimum": 18.88460787725669
+          }
+        }
+      }
+    },
+    "reference_sha256": "d0fde619829215496cd0d07b0f018de7859218cd2264d5f78d779fb9be9a0a67"
+  }
+}

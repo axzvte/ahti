@@ -1,0 +1,15 @@
+{
+  "config_sha256": "e80fb5881aeed9de881d1bf84ca92478971dde95b4367080d407d5e936ecf2f6",
+  "binary_sha256": "4f6c05b5cca58e056ad51084b96921755482cd366dd098b507d34d0e7724901d",
+  "applications": {
+    "dct_shared": {
+      "images": 200,
+      "completed": 200,
+      "global_pass": 200,
+      "roi_decreased": 200,
+      "joint_pass": 200,
+      "roi_decreased_vs_compensated": 200
+    }
+  },
+  "failures": []
+}

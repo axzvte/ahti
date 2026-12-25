@@ -1,0 +1,659 @@
+{
+  "config_sha256": "5cc3f48fd9d383e04dae1b17a9fb01008c94f33c879a06d9a5c48e40c5383fa8",
+  "binary_sha256": "4b437245a15be0754e5803bdd88b632970530dc341742c264258746db3684fe6",
+  "applications": {
+    "dct_shared": {
+      "images": 200,
+      "completed": 200,
+      "global_pass": 200,
+      "roi_decreased": 200,
+      "joint_pass": 200,
+      "roi_decreased_vs_compensated": 200
+    },
+    "fir16": {
+      "images": 200,
+      "completed": 200,
+      "global_pass": 200,
+      "roi_decreased": 200,
+      "joint_pass": 200,
+      "roi_decreased_vs_compensated": 200
+    },
+    "fft8": {
+      "images": 200,
+      "completed": 200,
+      "global_pass": 200,
+      "roi_decreased": 200,
+      "joint_pass": 200,
+      "roi_decreased_vs_compensated": 200
+    },
+    "matmul2": {
+      "images": 200,
+      "completed": 200,
+      "global_pass": 200,
+      "roi_decreased": 200,
+      "joint_pass": 200,
+      "roi_decreased_vs_compensated": 200
+    },
+    "conv3": {
+      "images": 200,
+      "completed": 200,
+      "global_pass": 200,
+      "roi_decreased": 200,
+      "joint_pass": 200,
+      "roi_decreased_vs_compensated": 200
+    }
+  },
+  "failures": [],
+  "compensation_study": {
+    "applications": {
+      "dct_shared": {
+        "status": "compensated",
+        "baseline_changes": [
+          {
+            "node": 8,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          }
+        ],
+        "baseline_mse_bound": 60.134256086669055,
+        "node": "n1543",
+        "bit": 8,
+        "exact_nodes": [],
+        "unit_replacements": [
+          {
+            "node": 8,
+            "unit": "5QC"
+          }
+        ],
+        "flip_only_mse_bound": 73.17910221056616,
+        "processed_mse_bound": 59.81616936821328,
+        "reference_flip": {
+          "node": "n1376",
+          "bit": 8
+        },
+        "reference_roi_flip_mse": 511.9954290390016,
+        "baseline_global_pass": 200,
+        "flip_only_global_pass": 200,
+        "flip_only_roi_decreased": 200,
+        "restored_global_pass": 0,
+        "measured_psnr": {
+          "baseline_global_psnr": {
+            "mean": 47.976426328626275,
+            "minimum": 46.563792169782374
+          },
+          "baseline_roi_psnr": {
+            "mean": 48.102104451110925,
+            "minimum": 46.20144545164499
+          },
+          "flip_only_global_psnr": {
+            "mean": 37.62304311760323,
+            "minimum": 37.11933301504804
+          },
+          "flip_only_roi_psnr": {
+            "mean": 23.346610398582264,
+            "minimum": 22.80534943479705
+          },
+          "processed_global_psnr": {
+            "mean": 37.781888500772254,
+            "minimum": 37.24983050191574
+          },
+          "processed_roi_psnr": {
+            "mean": 23.352354878843098,
+            "minimum": 22.797530428506462
+          }
+        }
+      },
+      "fir16": {
+        "status": "compensated",
+        "baseline_changes": [
+          {
+            "node": 0,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          },
+          {
+            "node": 1,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          },
+          {
+            "node": 2,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          },
+          {
+            "node": 3,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          },
+          {
+            "node": 4,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          },
+          {
+            "node": 5,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          },
+          {
+            "node": 6,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          },
+          {
+            "node": 7,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          }
+        ],
+        "baseline_mse_bound": 25.000000000043194,
+        "node": "n16",
+        "bit": 11,
+        "exact_nodes": [],
+        "unit_replacements": [
+          {
+            "node": 0,
+            "unit": "5TE"
+          },
+          {
+            "node": 1,
+            "unit": "5TE"
+          },
+          {
+            "node": 2,
+            "unit": "5TE"
+          }
+        ],
+        "flip_only_mse_bound": 69.12917495736468,
+        "processed_mse_bound": 59.28333832748371,
+        "reference_flip": {
+          "node": "n16",
+          "bit": 11
+        },
+        "reference_roi_flip_mse": 1024.0,
+        "baseline_global_pass": 200,
+        "flip_only_global_pass": 200,
+        "flip_only_roi_decreased": 200,
+        "restored_global_pass": 0,
+        "measured_psnr": {
+          "baseline_global_psnr": {
+            "mean": 52.71687648730513,
+            "minimum": 50.661513571845035
+          },
+          "baseline_roi_psnr": {
+            "mean": 52.53682108920309,
+            "minimum": 51.55029206898724
+          },
+          "flip_only_global_psnr": {
+            "mean": 32.67451896186306,
+            "minimum": 32.584154384051125
+          },
+          "flip_only_roi_psnr": {
+            "mean": 18.030390009840815,
+            "minimum": 17.936160718132165
+          },
+          "processed_global_psnr": {
+            "mean": 32.67990390202534,
+            "minimum": 32.568532649939286
+          },
+          "processed_roi_psnr": {
+            "mean": 18.029048514990833,
+            "minimum": 17.91589837765965
+          }
+        }
+      },
+      "fft8": {
+        "status": "compensated",
+        "baseline_changes": [
+          {
+            "node": 0,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 2,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 4,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 6,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 8,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 10,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 12,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 14,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 16,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 18,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 20,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 22,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 24,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 26,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 28,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 30,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 32,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 34,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 36,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 38,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 40,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 42,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 44,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          },
+          {
+            "node": 46,
+            "previous_unit": "5QC",
+            "unit": "5L8",
+            "previous_wce": 1,
+            "wce": 2
+          }
+        ],
+        "baseline_mse_bound": 39.13689802090584,
+        "node": "n152",
+        "bit": 8,
+        "exact_nodes": [],
+        "unit_replacements": [
+          {
+            "node": 0,
+            "unit": "5QC"
+          },
+          {
+            "node": 4,
+            "unit": "5QC"
+          },
+          {
+            "node": 8,
+            "unit": "5QC"
+          },
+          {
+            "node": 10,
+            "unit": "5QC"
+          },
+          {
+            "node": 14,
+            "unit": "5QC"
+          }
+        ],
+        "flip_only_mse_bound": 72.83360414993155,
+        "processed_mse_bound": 63.90720811600823,
+        "reference_flip": {
+          "node": "n150",
+          "bit": 8
+        },
+        "reference_roi_flip_mse": 1024.0,
+        "baseline_global_pass": 200,
+        "flip_only_global_pass": 200,
+        "flip_only_roi_decreased": 200,
+        "restored_global_pass": 0,
+        "measured_psnr": {
+          "baseline_global_psnr": {
+            "mean": 44.97314215426326,
+            "minimum": 44.14518196193957
+          },
+          "baseline_roi_psnr": {
+            "mean": 44.97004697880402,
+            "minimum": 43.98471853311004
+          },
+          "flip_only_global_psnr": {
+            "mean": 33.48648940619123,
+            "minimum": 33.24358517106027
+          },
+          "flip_only_roi_psnr": {
+            "mean": 19.110263245241818,
+            "minimum": 18.85254400560536
+          },
+          "processed_global_psnr": {
+            "mean": 33.52122100058808,
+            "minimum": 33.2877148308376
+          },
+          "processed_roi_psnr": {
+            "mean": 19.11518784675938,
+            "minimum": 18.86578296271432
+          }
+        }
+      },
+      "matmul2": {
+        "status": "compensated",
+        "baseline_changes": [
+          {
+            "node": 0,
+            "previous_unit": "5TE",
+            "unit": "5Z0",
+            "previous_wce": 9,
+            "wce": 86
+          },
+          {
+            "node": 1,
+            "previous_unit": "5TE",
+            "unit": "5PD",
+            "previous_wce": 9,
+            "wce": 19
+          },
+          {
+            "node": 2,
+            "previous_unit": "5TE",
+            "unit": "5Z0",
+            "previous_wce": 9,
+            "wce": 86
+          },
+          {
+            "node": 3,
+            "previous_unit": "5TE",
+            "unit": "5Z0",
+            "previous_wce": 9,
+            "wce": 86
+          }
+        ],
+        "baseline_mse_bound": 52.000000000077506,
+        "node": "n21",
+        "bit": 10,
+        "exact_nodes": [],
+        "unit_replacements": [
+          {
+            "node": 0,
+            "unit": "5PD"
+          },
+          {
+            "node": 2,
+            "unit": "5PD"
+          }
+        ],
+        "flip_only_mse_bound": 88.70613513958034,
+        "processed_mse_bound": 64.7680526352767,
+        "reference_flip": {
+          "node": "n21",
+          "bit": 10
+        },
+        "reference_roi_flip_mse": 1024.0,
+        "baseline_global_pass": 200,
+        "flip_only_global_pass": 200,
+        "flip_only_roi_decreased": 200,
+        "restored_global_pass": 0,
+        "measured_psnr": {
+          "baseline_global_psnr": {
+            "mean": 41.90905524876758,
+            "minimum": 40.73599956511268
+          },
+          "baseline_roi_psnr": {
+            "mean": 41.882166483724866,
+            "minimum": 38.568876412389784
+          },
+          "flip_only_global_psnr": {
+            "mean": 32.349804575414815,
+            "minimum": 32.20527485726166
+          },
+          "flip_only_roi_psnr": {
+            "mean": 18.158629920585742,
+            "minimum": 18.127635824351806
+          },
+          "processed_global_psnr": {
+            "mean": 32.6458623902075,
+            "minimum": 32.59002616368182
+          },
+          "processed_roi_psnr": {
+            "mean": 18.169704872889323,
+            "minimum": 18.146872627335352
+          }
+        }
+      },
+      "conv3": {
+        "status": "compensated",
+        "baseline_changes": [
+          {
+            "node": 0,
+            "previous_unit": "5QC",
+            "unit": "5TE",
+            "previous_wce": 1,
+            "wce": 9
+          },
+          {
+            "node": 1,
+            "previous_unit": "5QC",
+            "unit": "5TE",
+            "previous_wce": 1,
+            "wce": 9
+          },
+          {
+            "node": 2,
+            "previous_unit": "5QC",
+            "unit": "5TE",
+            "previous_wce": 1,
+            "wce": 9
+          },
+          {
+            "node": 3,
+            "previous_unit": "5QC",
+            "unit": "5TE",
+            "previous_wce": 1,
+            "wce": 9
+          },
+          {
+            "node": 4,
+            "previous_unit": "5QC",
+            "unit": "5TE",
+            "previous_wce": 1,
+            "wce": 9
+          },
+          {
+            "node": 5,
+            "previous_unit": "5QC",
+            "unit": "5TE",
+            "previous_wce": 1,
+            "wce": 9
+          }
+        ],
+        "baseline_mse_bound": 36.000000000057874,
+        "node": "n10",
+        "bit": 9,
+        "exact_nodes": [],
+        "unit_replacements": [
+          {
+            "node": 0,
+            "unit": "5RP"
+          },
+          {
+            "node": 1,
+            "unit": "5RP"
+          },
+          {
+            "node": 2,
+            "unit": "5RP"
+          },
+          {
+            "node": 3,
+            "unit": "5RP"
+          },
+          {
+            "node": 4,
+            "unit": "5RP"
+          }
+        ],
+        "flip_only_mse_bound": 82.26230728160019,
+        "processed_mse_bound": 59.054774208144494,
+        "reference_flip": {
+          "node": "n10",
+          "bit": 9
+        },
+        "reference_roi_flip_mse": 1024.0,
+        "baseline_global_pass": 200,
+        "flip_only_global_pass": 200,
+        "flip_only_roi_decreased": 200,
+        "restored_global_pass": 0,
+        "measured_psnr": {
+          "baseline_global_psnr": {
+            "mean": 48.55462817368485,
+            "minimum": 43.083746057887126
+          },
+          "baseline_roi_psnr": {
+            "mean": 49.17181040904085,
+            "minimum": 45.6386618893762
+          },
+          "flip_only_global_psnr": {
+            "mean": 32.536819530051766,
+            "minimum": 32.267690388247146
+          },
+          "flip_only_roi_psnr": {
+            "mean": 17.961638572035127,
+            "minimum": 17.864356117432475
+          },
+          "processed_global_psnr": {
+            "mean": 32.59343916725987,
+            "minimum": 32.5402958649163
+          },
+          "processed_roi_psnr": {
+            "mean": 17.95934987019268,
+            "minimum": 17.90476671899308
+          }
+        }
+      }
+    },
+    "reference_sha256": "4cbbb115928bcb31048e97dd8b8d2b6ad3e0438d4519e6d3ad203fee433f9d4e",
+    "selection": "same selector, ROI structural-disturbance floor from the prior preset; no image fitting",
+    "interpretation": "Certificate rejection is not a measured PSNR failure; report both separately"
+  }
+}

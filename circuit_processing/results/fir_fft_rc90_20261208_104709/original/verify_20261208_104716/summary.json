@@ -1,0 +1,23 @@
+{
+  "config_sha256": "d0fde619829215496cd0d07b0f018de7859218cd2264d5f78d779fb9be9a0a67",
+  "binary_sha256": "4f6c05b5cca58e056ad51084b96921755482cd366dd098b507d34d0e7724901d",
+  "applications": {
+    "fir7": {
+      "images": 850,
+      "completed": 850,
+      "global_pass": 850,
+      "roi_decreased": 850,
+      "joint_pass": 850,
+      "roi_decreased_vs_compensated": 850
+    },
+    "fft8": {
+      "images": 850,
+      "completed": 850,
+      "global_pass": 850,
+      "roi_decreased": 850,
+      "joint_pass": 850,
+      "roi_decreased_vs_compensated": 850
+    }
+  },
+  "failures": []
+}

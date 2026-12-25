@@ -1,0 +1,7 @@
+unit,area,external_exact_area,delta,delta_percent,wce,mae,scope
+add8u_1HG,1254.987998,1254.987998,0.0,0.0,0,0.0,"FIR7, three identical external byte-input adders + HLS interface/controller; excludes ROI/bit-flip/window buffers"
+add8u_6PT,1225.461998,1254.987998,-29.526000000000067,-2.3526918223165403,1,0.25,"FIR7, three identical external byte-input adders + HLS interface/controller; excludes ROI/bit-flip/window buffers"
+add8u_6P8,1251.795998,1254.987998,-3.1920000000000073,-0.2543450618720584,3,0.75,"FIR7, three identical external byte-input adders + HLS interface/controller; excludes ROI/bit-flip/window buffers"
+add8u_6SM,1220.673998,1254.987998,-34.31400000000008,-2.734209415124628,7,1.71875,"FIR7, three identical external byte-input adders + HLS interface/controller; excludes ROI/bit-flip/window buffers"
+add8u_6S4,1213.491998,1254.987998,-41.496000000000095,-3.3064858043367593,15,3.548828125,"FIR7, three identical external byte-input adders + HLS interface/controller; excludes ROI/bit-flip/window buffers"
+add8u_6R6,1171.995998,1254.987998,-82.99199999999996,-6.612971608673501,16,5.375,"FIR7, three identical external byte-input adders + HLS interface/controller; excludes ROI/bit-flip/window buffers"
