@@ -5,6 +5,7 @@
 | 要做的事 | 入口 |
 | --- | --- |
 | 查 94 个原文件的去向和 12 个新增项 | [逐文件对照表](docs/file_mapping.csv) · [迁移与验收](docs/migration_status.md) |
+| 按单元误差限制选择配置 | [配置搜索代码、使用示例与范围](core/configuration_search/README.md) |
 | 查论文实验、批次和图表来源 | [实验目录](experiments/README.md) · [52 份历史报表](experiments/report_index.csv) |
 | 运行两次 RC、查看固定区域 | [图像模块](core/roi_selection/README.md) · [固定 ROI 实验](experiments/01_fixed_roi/README.md) |
 | 接入本机数据并检查划分 | [数据导入](datasets/README.md) · [样本与重叠](docs/dataset.md) |

@@ -15,7 +15,7 @@
 - [ip_library](../ip_library/README.md) 保存第三方源文件、许可、C++ 接口及测量元数据。校验路径相对该模块。
 - [benchmarks](../benchmarks/README.md) 按应用维护 `src/` 和 `configs/`。每份 JSON 的 `source` 相对 JSON 自身，所有内核共用一个头文件目录。
 - [datasets](../datasets/README.md) 负责数据接入与划分。预处理输出随实验批次保存。
-- [core](../core/README.md) 包含图像实现、依赖及测试。配置搜索仅有说明。
+- [core](../core/README.md) 包含图像分析和近似单元的静态配置选择，各自提供源码与测试。
 - [experiments](../experiments/README.md) 按研究问题组织批次入口。旧报表通过 Git 对象和固定链接引用，不在工作树另存副本。
 - [tools/check_history.py](../tools/check_history.py) 复核跨版本清单和历史报表。实验专用程序归相应实验，跨实验共用实现才放入公共模块。
 - [docs](migration_status.md) 保存迁移状态、对照表、环境与数据核对记录。`archive/`、独立的误差评估和其他规划目录待有独立内容再建。

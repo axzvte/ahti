@@ -22,7 +22,9 @@
 | [高近似 DCT](../experiments/dct_higher_approx/README.md) | 0 | 2 | 启动器和汇总程序未迁移 |
 | 根目录与图像模块 | 2 | 1 | requirements-common.txt 的 numpy、Pillow 以及 requirements-rc.txt 的传递依赖和 h5py 均在[模块清单](../core/roi_selection/requirements.txt)。根 run.sh 仍依赖原电路管线 |
 
-[配置搜索](../core/configuration_search/README.md)未迁移。后续恢复时先核对运行时、源码摘要和配置冻结，再联调 DCT、RTL 与综合。旧版工程和历史测量值保持原样。
+## 快照之后的增量
+
+[配置搜索](../core/configuration_search/README.md)已部分迁移。由旧 unit_policy.py 提取面积表校验和静态替换两个函数，新增按单元 WCE 约束最小化单元面积的独立入口。原两阶段算法未迁移。新增 5 项测试覆盖 10 份配置及异常输入。以上对照表仍按原快照计数。
 
 ## 本次验证
 
