@@ -1,21 +1,33 @@
-# AHTI
+# AHTI · 研究资源与图像分析
 
-本仓库按图像分析、电路模块和论文实验组织。所有新增实验放在 [experiments/](experiments/README.md)，共用代码只保留一份。
+本分支集中管理近似 IP、基准应用、数据集与独立图像分析。原始代码快照为 `c65cfbb`。本分支不包含硬件攻击配置搜索、RTL 生成、综合流程或依赖这些流程的 DCT 执行脚本。
 
 | 目录 | 内容 |
 | --- | --- |
-| [roi_selection/](roi_selection/README.md) | 两次 RC 显著性检测、固定区域统计、评价与可视化 |
-| [circuit_processing/](circuit_processing/README.md) | 电路源文件、基准配置、公共库与测试 |
-| [experiments/](experiments/README.md) | DCT 近似基准与 BSDS500 独立验证 |
+| [ip_library](ip_library/README.md) | 9 个 EvoApproxLib 加法器、C++ 接口、误差和面积记录 |
+| [benchmarks](benchmarks/README.md) | 9 个应用和 10 份基准配置 |
+| [datasets](datasets/README.md) | 本地目录、压缩包导入及图像与标注配对检查 |
+| [core](core/README.md) | 图像分析源码、依赖和测试。第二模块只预留目录 |
+| [experiments](experiments/README.md) | 独立实验说明与数据记录约定 |
 
-## 环境
+## 检查工程
 
-项目以 Ubuntu 24.04 / WSL 和 Python 3.10 以上版本为基础。Python 依赖由根目录的 `requirements.txt` 汇总，公共依赖见 `requirements-common.txt`。眼动数据读取另需 `h5py`，依赖清单见 [requirements-rc.txt](roi_selection/requirements-rc.txt)。
+在仓库根目录使用 Python 3.10 或更高版本。以下三项只使用标准库，无需数据集。
 
-C++ 部分使用 C++17、CMake 3.16 以上版本及 OpenCV 开发库。图像数据集、工艺库和外部综合工具由本地环境提供。
+```bash
+python3 ip_library/check.py
+python3 benchmarks/check.py
+python3 datasets/test_manage.py
+```
 
-## 文件管理
+图像模块的依赖单独存放。根目录的依赖清单只做汇总。
 
-- 输入数据保留在仓库之外，实验记录注明数据来源、样本编号、代码版本和参数。
-- 各次运行使用独立的 `results/` 子目录。构建目录、输出、缓存和本机配置由 Git 忽略。
-- 同一实验的统计表、图片和说明按批次对应。对比结果时先核对样本清单和评价口径。
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+## 本机数据
+
+已有 PASCAL-S 时，图像模块可以识别此前的 `~/datasets/PASCAL-S` 目录。要在项目树中统一管理，可按[数据集说明](datasets/README.md)创建本地链接。原始图片、标注、临时文件和运行结果不提交到 Git。

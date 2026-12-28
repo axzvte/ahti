@@ -25,6 +25,16 @@
 .DS_Store
 Thumbs.db
 
+# Raw datasets, local links and generated manifests
+/datasets/PASCAL-S
+/datasets/BSDS500
+/datasets/.import-*
+/datasets/*.zip
+/datasets/*.tgz
+/datasets/*.tar
+/datasets/splits/*
+!/datasets/splits/README.md
+
 # Local experiment state
 /experiments/dct_bsds500/**/last_run.txt
 

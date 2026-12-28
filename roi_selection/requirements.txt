@@ -1,3 +1,0 @@
--r ../requirements-common.txt
-scipy
-scikit-image>=0.24,<0.26

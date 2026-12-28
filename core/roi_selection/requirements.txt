@@ -1,0 +1,5 @@
+numpy
+Pillow
+scipy
+scikit-image>=0.24,<0.26
+h5py
