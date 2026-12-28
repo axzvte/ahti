@@ -35,3 +35,5 @@ python3 datasets/manage.py check BSDS500
 | BSDS500 | `images/` 和 `ground_truth/` 各自保留 `train/`、`val/`、`test/` | 各子集的 JPG 与 MAT 编号匹配，分别为 200、100、200 对 |
 
 检查仅核对文件名、非空状态和样本配对，不校验图片解码或标注内容。样本划分记录见 [splits/](splits/README.md)。
+
+使用 [check_splits.py](check_splits.py) 检查同一实验的统计与测试清单。参见[真实数据检查与历史重叠记录](../docs/dataset.md)。

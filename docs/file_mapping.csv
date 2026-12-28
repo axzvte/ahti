@@ -1,0 +1,107 @@
+﻿变动类型,原工程路径 (c65cfbb),整理后路径 (f0fcfb7),备注,处理状态,核对依据,待办事项,合并到,原文件 Git 对象,整理版 Git 对象
+原位保留,.gitattributes,.gitattributes,两次提交中的 Git 文件对象相同,内容一致,两个提交中的 Git blob 相同,,,8adb652f2109deb6c80a20fbd5f248047459be76,8adb652f2109deb6c80a20fbd5f248047459be76
+原位修改,.gitignore,.gitignore,,变更已核对,增加本地图像目录、软链接、导入包和划分清单的忽略规则,,,7d4a9386503d6920a25ef7c7fff0fe1f0b0d8269,51525eacc7e9968c31322ea80ea713c6426fc19e
+新增,,benchmarks/check.py,,新增已核对,静态核对 source、entry 及配置覆盖，无编译步骤。原树无相同对象,,,,b5ce0919b5475d2e5aabbfdb7e2bc84b06d2ae31
+仅迁移,circuit_processing/kernels/circuit_intrinsics.h,benchmarks/common/circuit_intrinsics.h,,内容一致,两个提交中的 Git blob 相同,,,ccc224252225791e99553e125306368933aa81fb,ccc224252225791e99553e125306368933aa81fb
+迁移并修改,circuit_processing/configs/circuits/conv3.json,benchmarks/conv3/configs/conv3.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,02a4308b69e942a0a173e35b725b4f96dde7ea82,b15291d94a5b41ec0176ddea776eccd294363333
+仅迁移,circuit_processing/kernels/conv3.c,benchmarks/conv3/src/conv3.c,,内容一致,两个提交中的 Git blob 相同,,,5fb3687c6ae3671c54cc742af47450ba4023e2fc,5fb3687c6ae3671c54cc742af47450ba4023e2fc
+迁移并修改,circuit_processing/configs/circuits/dct_higher_approx.json,benchmarks/dct/configs/dct_higher_approx.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,a447e767b78fe7730c3322307f4d5f28584b76b9,7c0dc7876190cc37555f03e5bb46c882dc6a419f
+迁移并修改,circuit_processing/configs/circuits/dct_shared.json,benchmarks/dct/configs/dct_shared.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,461229829f19a296aec3682e165e6f9a3036cd73,4af0f7d731e7ec2422cee539091cf3448edf272f
+仅迁移,circuit_processing/kernels/dct.c,benchmarks/dct/src/dct.c,,内容一致,两个提交中的 Git blob 相同,,,e726d31f32dd7a8f5d6448d5339cf53270976e96,e726d31f32dd7a8f5d6448d5339cf53270976e96
+迁移并修改,circuit_processing/configs/circuits/dwt97_shared.json,benchmarks/dwt97/configs/dwt97_shared.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,daf08e1f9fdb2eadd7bea52692e4c91c56c817e0,8bbf929d3b4d55ff7b9308353b3730bbb235fabc
+仅迁移,circuit_processing/kernels/dwt97.c,benchmarks/dwt97/src/dwt97.c,,内容一致,两个提交中的 Git blob 相同,,,f11ed996e298fded143ad74dba3427398a293117,f11ed996e298fded143ad74dba3427398a293117
+迁移并修改,circuit_processing/configs/circuits/fft8.json,benchmarks/fft8/configs/fft8.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,ce78c5fcfcd51bde4530347c71e80202e41eb5cf,38a8fdf9905338ac850c4162e3a37899eebec5af
+仅迁移,circuit_processing/kernels/fft8.c,benchmarks/fft8/src/fft8.c,,内容一致,两个提交中的 Git blob 相同,,,5b87e4e4a1561428a34112bfbf1116e600341a35,5b87e4e4a1561428a34112bfbf1116e600341a35
+迁移并修改,circuit_processing/configs/circuits/fir16.json,benchmarks/fir16/configs/fir16.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,5f157f92a166380f33dacd15d22f09010822a1a0,47b8e862a6002e4785cc434e0d9dbdd29b85267f
+仅迁移,circuit_processing/kernels/fir16.c,benchmarks/fir16/src/fir16.c,,内容一致,两个提交中的 Git blob 相同,,,c30f1710b5dfeb951a7016e24eeaa8cfecea841e,c30f1710b5dfeb951a7016e24eeaa8cfecea841e
+迁移并修改,circuit_processing/configs/circuits/fir7.json,benchmarks/fir7/configs/fir7.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,7f0615818a71a36fc504d3b074b5efa2f5ea4ba8,357ed2244777db03541d75a57c9779f784220fc5
+仅迁移,circuit_processing/kernels/fir7.c,benchmarks/fir7/src/fir7.c,,内容一致,两个提交中的 Git blob 相同,,,7187372c7792f20dad0488667a23b62c3ffdb11d,7187372c7792f20dad0488667a23b62c3ffdb11d
+迁移并修改,circuit_processing/configs/circuits/gaussian7_mixed_approx.json,benchmarks/gaussian7/configs/gaussian7_mixed_approx.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,63ca3ccd6527aaa7ae070d87a4825d6a330e96a1,2c4d7c00bcfdde04d17332e0a049db21d67be387
+仅迁移,circuit_processing/kernels/gaussian7.c,benchmarks/gaussian7/src/gaussian7.c,,内容一致,两个提交中的 Git blob 相同,,,a201b6331890d58ca1064b69704b0ddb8df50b3a,a201b6331890d58ca1064b69704b0ddb8df50b3a
+迁移并修改,circuit_processing/configs/circuits/matmul2.json,benchmarks/matmul2/configs/matmul2.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,d8cc43b9a7c13d718220e9735279a7d1bea90340,f75ce6b7c32fda5e2682e565d9b245c7dc07d0a9
+仅迁移,circuit_processing/kernels/matmul2.c,benchmarks/matmul2/src/matmul2.c,,内容一致,两个提交中的 Git blob 相同,,,b2cd2ae191ed6546af63688352d3d769b3a53299,b2cd2ae191ed6546af63688352d3d769b3a53299
+新增,,benchmarks/README.md,,新增已核对,按 9 个应用列出 10 份配置及公共头文件使用方法。原树无相同对象,,,,5b6ea92bc3fff7bea2968dbbc6334c48e8463798
+迁移并修改,circuit_processing/configs/circuits/sobel7_mixed_approx.json,benchmarks/sobel7/configs/sobel7_mixed_approx.json,配置内的源码相对路径已更新,变更已核对,仅 source 改为相对 JSON 的 ../src/ 路径，其他字段一致，对应 C 文件未改,,,88a39265f0e16e1cab62dd76eea68ef49ed8eba6,1c769abeac4df9d757fa88d3035ee8810818568e
+仅迁移,circuit_processing/kernels/sobel7.c,benchmarks/sobel7/src/sobel7.c,,内容一致,两个提交中的 Git blob 相同,,,cf9ed2648af9b661ca316e698297f1f85d127502,cf9ed2648af9b661ca316e698297f1f85d127502
+新增,,core/configuration_search/README.md,该目录只有说明,新增已核对,说明配置搜索未迁移，无算法实现。原树无相同对象,,,,c582c857dc2e1c5b277366eb299a922f013bbc9f
+新增,,core/README.md,,新增已核对,区分图像模块和预留的配置搜索模块。原树无相同对象,,,,acef81f4c494459f60fac9136ab75e50a6591453
+迁移并修改,roi_selection/README.md,core/roi_selection/README.md,按模块职责配对，Git 将其识别为删除和新增,变更已核对,按模块职责对应，更新数据入口、评价模式及测试说明,,,e3c526c8eecf7855f9116f4fcbe52259ee653f11,174dfe4db650ab93b8392db3d3ca1b3d3e2d4d63
+迁移并修改,roi_selection/requirements.txt,core/roi_selection/requirements.txt,,变更已核对,展开公共依赖 numpy、Pillow，保留 scipy、scikit-image 版本范围，并纳入 h5py,,,213ec81397b05ff94eb2515ac6519d6e2113c658,3e83181ebf89e420039969a9cc16848332a6ed83
+仅迁移,roi_selection/color_saliency.py,core/roi_selection/src/color_saliency.py,,内容一致,两个提交中的 Git blob 相同,,,4892755d3f7aa312dc0b9d3b81ae779ba0a78458,4892755d3f7aa312dc0b9d3b81ae779ba0a78458
+新增,,core/roi_selection/src/data_paths.py,,新增已核对,集中解析 PASCAL-S 两种目录布局，供实验及绘图共用。原树无相同对象,,,,529f25455f18097f1589b535d6e16215a089c0d7
+迁移并修改,roi_selection/dual_rc_experiment.py,core/roi_selection/src/dual_rc_experiment.py,,变更已核对,通过 default_data 和 pascal_paths 查找图像、掩膜及眼动文件，更新帮助路径,,,781194742e9e46334ba30355fd31e0414e97180d,ccc4bf3ebd82cd4172627a392f268cac07a08d47
+仅迁移,roi_selection/dual_rc.py,core/roi_selection/src/dual_rc.py,,内容一致,两个提交中的 Git blob 相同,,,f61d097d8024de182b448dd4870ec408c13eed7c,f61d097d8024de182b448dd4870ec408c13eed7c
+仅迁移,roi_selection/mask_utils.py,core/roi_selection/src/mask_utils.py,,内容一致,两个提交中的 Git blob 相同,,,bfb9a6db538576a035f968e4323a924bcdc2e23c,bfb9a6db538576a035f968e4323a924bcdc2e23c
+仅迁移,roi_selection/roi_evaluation.py,core/roi_selection/src/roi_evaluation.py,,内容一致,两个提交中的 Git blob 相同,,,27da9a4615d1093363d53a71ae85960d58e2bad1,27da9a4615d1093363d53a71ae85960d58e2bad1
+仅迁移,roi_selection/union_frequency_rectangles.py,core/roi_selection/src/union_frequency_rectangles.py,,内容一致,两个提交中的 Git blob 相同,,,1ed746f62d50b822f9d3a6116411ca5e3be489bb,1ed746f62d50b822f9d3a6116411ca5e3be489bb
+迁移并修改,roi_selection/visualize_fixed_regions.py,core/roi_selection/src/visualize_fixed_regions.py,,变更已核对,通过 pascal_paths 解析示例图目录，兼容原生布局与本地链接,,,cf0a56f4a4e7ed5a810af83eae10a8f844774ebe,f44736c0d565d5143942bfc3996678e1aba45176
+迁移并修改,roi_selection/tests/test_dual_rc.py,core/roi_selection/tests/test_dual_rc.py,,变更已核对,仅 sys.path 增加 src 层，断言不变,,,d7dd8ad4fdfb747702f7bae04180273bfc8f88ce,aa6570c9b87e687d7400c91abe88fd7ab4b5126f
+迁移并修改,roi_selection/tests/test_fixed_region_visualization.py,core/roi_selection/tests/test_fixed_region_visualization.py,,变更已核对,仅 sys.path 增加 src 层，断言不变,,,5d1200decfa43d0739c17163dd2c1bf7ddf77645,7a7b572bd2e33e476a85c420fcc82035bdf9fe08
+新增,,datasets/manage.py,,新增已核对,提供数据目录接入、解包与非空配对检查。原树无相同对象,,,,2a3253aa34d9ec2699fcda9dfe347b93e986290b
+新增,,datasets/README.md,,新增已核对,说明本地链接、导入和配对范围。原树无相同对象,,,,00e038a2c34b71415fa094c819b48ef0542ac909
+新增,,datasets/splits/README.md,,新增已核对,规范本机样本清单的三个字段，不预设划分。原树无相同对象,,,,8a133eb693309b26dc579b5b938272c1fbc678c1
+新增,,datasets/test_manage.py,,新增已核对,以临时文件测试数据管理逻辑，独立于真实数据。原树无相同对象,,,,e47777c1e0f76f001b59c2784c2fa0bae4f248eb
+原位修改,experiments/dct_bsds500/README.md,experiments/dct_bsds500/README.md,该目录只有说明,变更已核对,保留测试集计划数与配对说明，撤下运行入口说明,,,4c0bbb616388c88f75abfbb9214c9c7e2213c20a,4c3076821e004876aa3aa8c02eed9a017b0f7b52
+原位修改,experiments/dct_higher_approx/README.md,experiments/dct_higher_approx/README.md,该目录只有说明,变更已核对,记录共用 DCT 源码与两份配置，不含原实验的执行和汇总,,,3f6d003842cc5aecbc713d2690d6885b6fb535cd,051b5a1410c58cfea5636474cfff127b746ad93b
+原位修改,experiments/README.md,experiments/README.md,,变更已核对,改为 DCT 记录索引并标注执行流程缺失,,,e50fa1540a8219ce4cc8fa91ead37fe04f0c67d5,84934db0bd6c883b532bfa1369ddabfd9163f190
+新增,,ip_library/check.py,,新增已核对,比对源码摘要及面积表覆盖，独立于应用入口检查。原树无相同对象,,,,ac290e363a523c4575083e9466b22c078128ac4c
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5L8.c,ip_library/evoapproxlib/add12se/add12se_5L8.c,,内容一致,两个提交中的 Git blob 相同,,,387eddcc1ab255e3d8630d7d84a2d57c3908d5f8,387eddcc1ab255e3d8630d7d84a2d57c3908d5f8
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5PD.c,ip_library/evoapproxlib/add12se/add12se_5PD.c,,内容一致,两个提交中的 Git blob 相同,,,31766c622a277be50815e047cfa72e42d1652e86,31766c622a277be50815e047cfa72e42d1652e86
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5PN.c,ip_library/evoapproxlib/add12se/add12se_5PN.c,,内容一致,两个提交中的 Git blob 相同,,,d9fb19a27a6f6044cfa11c0538d0290681fe44f8,d9fb19a27a6f6044cfa11c0538d0290681fe44f8
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5QC.c,ip_library/evoapproxlib/add12se/add12se_5QC.c,,内容一致,两个提交中的 Git blob 相同,,,f3023458c426c8036a916ee0be057803996c7b28,f3023458c426c8036a916ee0be057803996c7b28
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5QT.c,ip_library/evoapproxlib/add12se/add12se_5QT.c,,内容一致,两个提交中的 Git blob 相同,,,db67b266a86e8d06abd26a14ab8d182065ea4708,db67b266a86e8d06abd26a14ab8d182065ea4708
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5RP.c,ip_library/evoapproxlib/add12se/add12se_5RP.c,,内容一致,两个提交中的 Git blob 相同,,,1b00a6b323c75d6290bd7f9fcf59406f578ef38d,1b00a6b323c75d6290bd7f9fcf59406f578ef38d
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5SB.c,ip_library/evoapproxlib/add12se/add12se_5SB.c,,内容一致,两个提交中的 Git blob 相同,,,ee253182ab9977fed83ee6637095c06f500f3664,ee253182ab9977fed83ee6637095c06f500f3664
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5TE.c,ip_library/evoapproxlib/add12se/add12se_5TE.c,,内容一致,两个提交中的 Git blob 相同,,,5aca033ff976e5f3266ad6acd1e8a0407f0fa524,5aca033ff976e5f3266ad6acd1e8a0407f0fa524
+仅迁移,circuit_processing/third_party/evoapproxlib/add12se_5Z0.c,ip_library/evoapproxlib/add12se/add12se_5Z0.c,,内容一致,两个提交中的 Git blob 相同,,,29b6a320e022717c3887d3f00adc13d4820af0bb,29b6a320e022717c3887d3f00adc13d4820af0bb
+仅迁移,circuit_processing/include/approximate/evoapprox_adapter.hpp,ip_library/include/approximate/evoapprox_adapter.hpp,,内容一致,两个提交中的 Git blob 相同,,,176421f29e832810bf502533f5801146a65319f7,176421f29e832810bf502533f5801146a65319f7
+仅迁移,circuit_processing/include/approximate/evoapprox_units.hpp,ip_library/include/approximate/evoapprox_units.hpp,,内容一致,两个提交中的 Git blob 相同,,,f772608c56b2cb2f4c2b7725c24611a1267f08ee,f772608c56b2cb2f4c2b7725c24611a1267f08ee
+新增,,ip_library/licenses/EvoApproxLib-MIT.txt,,新增已核对,随第三方源码保留 MIT 许可文本。原树无相同对象,,,,65382ae093f9f08ba437280b4d21872a1547ba42
+仅迁移,circuit_processing/configs/nangate45_unit_costs.json,ip_library/metadata/nangate45_unit_costs.json,,内容一致,两个提交中的 Git blob 相同,,,a698bce5923c319ee42c4f8282b9428ea8e14bff,a698bce5923c319ee42c4f8282b9428ea8e14bff
+迁移并修改,circuit_processing/configs/unit_error_bounds.json,ip_library/metadata/unit_error_bounds.json,,变更已核对,仅替换 sources 中 9 个 C 文件的路径前缀，哈希、误差值和适配器记录相同,,,bd9ce03ceb53d6273d61596bcd40c7ac8a9bc8ad,cf7909d76ba587af0db6df1f8eb4d4fea7583936
+新增,,ip_library/README.md,,新增已核对,记录第三方来源、目录与已有测量范围。原树无相同对象,,,,ab62f041c1b030a407099d9a68d9b594407a80d5
+仅迁移,circuit_processing/src/approximate/evoapprox_adapter.cpp,ip_library/src/approximate/evoapprox_adapter.cpp,,内容一致,两个提交中的 Git blob 相同,,,371e41e1fc31a42b37c4c3e23643cbf5c53c5064,371e41e1fc31a42b37c4c3e23643cbf5c53c5064
+原位修改,README.md,README.md,,变更已核对,工程入口改为部分重构的模块导航，列出未覆盖的执行流程,,,2e4aae704470bb42c5a321e93b24506b63153bcf,207731ed3adc982d652401bbd36455f2cce028b6
+原位修改,requirements.txt,requirements.txt,,变更已核对,根入口只引用 core/roi_selection/requirements.txt，不再安装电路专用依赖,,,a535444352c4e2bcae97bccb90b9e454344ccdc0,88290bc55da3ff4c9c2c78608e049901ea3a62bd
+无单独对应文件,circuit_processing/app/circuit_ir.hpp,,仅记录该版本的路径差异,仅保留在原版本,定义 Operand、Operation 和 Profile 等运行时 IR 类型,保留基线引用，恢复电路流程时一并核对,,42d3ce43bb01f4faf2c511e256027ceb897b3bde,
+无单独对应文件,circuit_processing/app/fixed_roi_verify.cpp,,仅记录该版本的路径差异,仅保留在原版本,使用 OpenCV 读取图像并执行固定 ROI 验证的 C++ 主程序,保留基线引用，恢复电路流程时一并核对,,a31e275c2e83612ddeebfa9284d0de75a16e7b73,
+无单独对应文件,circuit_processing/app/runtime_types.hpp,,仅记录该版本的路径差异,仅保留在原版本,定义 BaselineNode 等运行时数据，引用适配器和输出处理头,保留基线引用，恢复电路流程时一并核对,,a0c65dbf616564cdb02ea9ceef4268e5a22e6228,
+无单独对应文件,circuit_processing/CMakeLists.txt,,仅记录该版本的路径差异,仅保留在原版本,构建 fixed_roi_verify，依赖 OpenCV 及原目录层次,保留基线引用，恢复电路流程时一并核对,,c96211bcf94978f117b9e6d352c5e1b9869318c8,
+无单独对应文件,circuit_processing/configs/arithmetic_sources.json,,仅记录该版本的路径差异,仅保留在原版本,原算术源码摘要覆盖 app、内核和 IP，范围大于现有 IP 清单,保留基线引用，恢复电路流程时一并核对,,bae30e19091a63eba4d655e847d512c11c4db825,
+无单独对应文件,circuit_processing/hardware/scripts/generate_rtl.py,,仅记录该版本的路径差异,仅保留在原版本,generate_bundle 从冻结配置生成固定尺寸硬件包,保留旧工具链，迁移前核对综合约束与面积口径,,9a33961c1dbd7d87965049940d334820cfa10f22,
+无单独对应文件,circuit_processing/hardware/scripts/rtl_area.py,,仅记录该版本的路径差异,仅保留在原版本,生成面积测量用的帧位置逻辑和顶层封装,保留旧工具链，迁移前核对综合约束与面积口径,,032bfc32bb231baefe8ab3a02bfedc0fabdbe188,
+无单独对应文件,circuit_processing/hardware/scripts/rtl_dct.py,,仅记录该版本的路径差异,仅保留在原版本,emit_dct 生成共享 DCT 数据通路与调度逻辑,保留旧工具链，迁移前核对综合约束与面积口径,,712d5771720ea7577310e03766e4346e33ee9064,
+无单独对应文件,circuit_processing/hardware/scripts/rtl_emit.py,,仅记录该版本的路径差异,仅保留在原版本,emit_graph 将标量 IR 转为组合 SystemVerilog,保留旧工具链，迁移前核对综合约束与面积口径,,bd6232c10e2b39074c7d43a4075438540565cc73,
+无单独对应文件,circuit_processing/hardware/scripts/rtl_fft.py,,仅记录该版本的路径差异,仅保留在原版本,emit_fft8 生成带区域控制的八点 FFT,保留旧工具链，迁移前核对综合约束与面积口径,,832fedbe249eae91527534b750a17e2db2e85d10,
+无单独对应文件,circuit_processing/hardware/scripts/rtl_roi_events.py,,仅记录该版本的路径差异,仅保留在原版本,生成二进制或 LFSR 边界事件与位置逻辑,保留旧工具链，迁移前核对综合约束与面积口径,,195f3f23c7640917339fa4c937f29948ecc1a488,
+无单独对应文件,circuit_processing/hardware/scripts/rtl_shared_dct.py,,仅记录该版本的路径差异,仅保留在原版本,emit_shared_dct 生成共享一维通路的 DCT 面积测量顶层,保留旧工具链，迁移前核对综合约束与面积口径,,6f08a29392e8e87a370dc22273a2d5245b518781,
+无单独对应文件,circuit_processing/hardware/scripts/rtl_shared_dwt.py,,仅记录该版本的路径差异,仅保留在原版本,emit_shared_dwt 生成定点提升结构的 DWT 测量顶层,保留旧工具链，迁移前核对综合约束与面积口径,,bfca982f970d65702c8e0bf2892df71ad6cbecb2,
+无单独对应文件,circuit_processing/hardware/scripts/rtl_units.py,,仅记录该版本的路径差异,仅保留在原版本,generate_units 将第三方 C 布尔电路转换为结构化单元,保留旧工具链，迁移前核对综合约束与面积口径,,023f6224255fb96e7165ae84d9997caaf374ab5e,
+无单独对应文件,circuit_processing/hardware/scripts/run_dc_core_area.sh,,仅记录该版本的路径差异,仅保留在原版本,配置 DC 运行目录并调度面积综合,保留旧工具链，迁移前核对综合约束与面积口径,,48be04372304ee52e8c217afcd6b6d7265c4e224,
+无单独对应文件,circuit_processing/hardware/scripts/summarize_area.py,,仅记录该版本的路径差异,仅保留在原版本,按应用各自的基准汇总映射后面积,保留旧工具链，迁移前核对综合约束与面积口径,,e45e6510f44d73215c8f6aa611ee228f66d04ca0,
+无单独对应文件,circuit_processing/hardware/scripts/synth_core_area.tcl,,仅记录该版本的路径差异,仅保留在原版本,按 DC_APP 和 DC_VARIANT 载入设计并执行综合,保留旧工具链，迁移前核对综合约束与面积口径,,2340e479490203da10dedfcfb8cc97a40875838b,
+无单独对应文件,circuit_processing/include/core/output_bitflip.hpp,,仅记录该版本的路径差异,仅保留在原版本,定义 flipNonSignOutputBit，独立于近似单元接口,保留基线引用，恢复电路流程时一并核对,,6fe5815fc42ba051f06e611bac68b7cec0d16b13,
+无单独对应文件,circuit_processing/README.md,,仅记录该版本的路径差异,仅保留在原版本,旧电路构建、脚本与测试索引，仅部分职责移至 IP 和应用说明,保留基线引用，恢复电路流程时一并核对,,5a6f6d993686ecd31656d13af5a034eb7bda0e2b,
+无单独对应文件,circuit_processing/requirements.txt,,依赖清单有调整，需按内容核对,仅保留在原版本,引入公共包和 pycparser==2.23，后者供 c_kernel_encoder 使用，当前依赖树无该包,迁移 C 前端时按模块恢复 pycparser 版本约束,,c8285b43c73c41923119f98e0faad2080d8552e8,
+无单独对应文件,circuit_processing/scripts/c_kernel_encoder.py,,仅记录该版本的路径差异,仅保留在原版本,encode_profile 使用 pycparser 将受限 C 内核编码为标量 IR,保留基线引用，恢复电路流程时一并核对,,62195653f353510d4536b01283128cb3308e7199,
+无单独对应文件,circuit_processing/scripts/circuit_energy.py,,仅记录该版本的路径差异,仅保留在原版本,prepare 等函数计算输出块的 RMS 界,保留基线引用，恢复电路流程时一并核对,,8596b0956497957b0b8b7467be1b09961a3fa4a6,
+无单独对应文件,circuit_processing/scripts/circuit_ir.py,,仅记录该版本的路径差异,仅保留在原版本,validate_profile 和 analyze 校验标量 IR 并分析误差,保留基线引用，恢复电路流程时一并核对,,104c2d9b6a31da154c4d6a2471f3f3650a4c94c1,
+无单独对应文件,circuit_processing/scripts/circuit_sources.py,,仅记录该版本的路径差异,仅保留在原版本,load_profile 读取 C 描述或已编码的 IR，现有 check.py 只检查文件,保留基线引用，恢复电路流程时一并核对,,4605e78076eadfb4028060e16b0c25ddecc2f37c,
+无单独对应文件,circuit_processing/scripts/comparison_images.py,,仅记录该版本的路径差异,仅保留在原版本,save_comparison 输出带 PSNR 标注的三联图,保留基线引用，恢复电路流程时一并核对,,17ea93e996f35460c14aa73718f6ef7f14262ee2,
+无单独对应文件,circuit_processing/scripts/excel_report.py,,仅记录该版本的路径差异,仅保留在原版本,export_psnr_workbook 将逐图记录导出为 XLSX,保留基线引用，恢复电路流程时一并核对,,097b14597d0310044286cefaf401ef1f5e40be3d,
+无单独对应文件,circuit_processing/scripts/fixed_roi_pipeline.py,,仅记录该版本的路径差异,仅保留在原版本,提供输入预处理、冻结配置和 PSNR 验证流程,保留基线引用，恢复电路流程时一并核对,,021aec92c8604a84bf033db975273ee28a8850c2,
+无单独对应文件,circuit_processing/scripts/roi_input.py,,仅记录该版本的路径差异,仅保留在原版本,load_roi_rectangle 读取并校验两次 RC 的矩形输出,保留基线引用，恢复电路流程时一并核对,,48d361083b8d70b0a50810b93dd362e438c45e8a,
+无单独对应文件,circuit_processing/scripts/unit_policy.py,,仅记录该版本的路径差异,仅保留在原版本,plan 基于面积开销和约束选择配置，预留模块没有该实现,保留基线引用，恢复电路流程时一并核对,,bcb5d84db39bf40435a0ef3f212210d8b220c5da,
+无单独对应文件,circuit_processing/tests/test_dc_sources.py,,仅记录该版本的路径差异,仅保留在原版本,以 DC 替身检查 Bash 和 Tcl 的源码载入链路,对应实现迁移后在原测量口径下回归,,b3103e34fa8b96dd24dc8a7e6727167879b55964,
+无单独对应文件,circuit_processing/tests/test_exact_area.py,,仅记录该版本的路径差异,仅保留在原版本,覆盖精确参考运算、RTL 及面积汇总,对应实现迁移后在原测量口径下回归,,ad0ffd90456d3b76909d7dbdba6d1ebd4ec35c50,
+无单独对应文件,circuit_processing/tests/test_fir_fft.py,,仅记录该版本的路径差异,仅保留在原版本,覆盖 FIR 和 FFT 参考值、选择逻辑与 RTL 控制,对应实现迁移后在原测量口径下回归,,2242849b54c2567825d0443727e6182c88dc329f,
+无单独对应文件,circuit_processing/tests/test_roi_input.py,,仅记录该版本的路径差异,仅保留在原版本,核对 ROI 来源和几何约束,对应实现迁移后在原测量口径下回归,,fe1acb90794a712dbcdfe9146be2e9f985e0c2ec,
+无单独对应文件,circuit_processing/tests/test_runner_roi_threshold.py,,仅记录该版本的路径差异,仅保留在原版本,检查总入口是否向两组配置传递相同阈值,对应实现迁移后在原测量口径下回归,,f1e5cca9254ba425cd773a93f33f3b8fe1ad280d,
+无单独对应文件,experiments/dct_bsds500/experiment.py,,该组实验目录仅保留说明,仅保留在原版本,含选择封存、输入映射、校验及汇总，应用配置不包含这些步骤,先核对高近似 DCT 依赖，再验收样本映射与独立验证,,8446fb8efc1ffad0d41c79884c0e3f8cc1fc236a,
+无单独对应文件,experiments/dct_bsds500/run.sh,,该组实验目录仅保留说明,仅保留在原版本,依赖另一组 DCT 的 prepare 和 dc，并调用 experiment.py,先核对高近似 DCT 依赖，再验收样本映射与独立验证,,474e140168b79ae7e098c6a4145161ab73ca052b,
+无单独对应文件,experiments/dct_bsds500/test_experiment.py,,该组实验目录仅保留说明,仅保留在原版本,13 个测试覆盖样本映射、配置冻结、失败计数及汇总等,先核对高近似 DCT 依赖，再验收样本映射与独立验证,,69daa22a9734cbab94b15feeb1cbec1a624c6466,
+无单独对应文件,experiments/dct_higher_approx/run.sh,,该组实验目录仅保留说明,仅保留在原版本,调用原 fixed_roi_pipeline、RTL 生成和 DC 脚本，原路径已不存在,需原冻结配置和验证记录，恢复管线后再验收,,b159e89e2420a2e5efff171769c9dfb8a4e79d4a,
+无单独对应文件,experiments/dct_higher_approx/summarize.py,,该组实验目录仅保留说明,仅保留在原版本,比对冻结配置摘要并统计成对 ROI PSNR 降幅，非应用库职能,需原冻结配置和验证记录，恢复管线后再验收,,da01ddc440c057f840113b2ba1205494006acd47,
+无单独对应文件,requirements-common.txt,,依赖清单有调整，需按内容核对,已合并,numpy 和 Pillow 均已逐行列入模块依赖，由根 requirements.txt 引用,,core/roi_selection/requirements.txt,0d59398ea692808c8e89414c485658175511fcae,
+无单独对应文件,roi_selection/requirements-rc.txt,,依赖清单有调整，需按内容核对,已合并,原 -r requirements.txt 的依赖与新增 h5py 均已由模块清单覆盖,,core/roi_selection/requirements.txt,2ce89ddf91389500cf9a25840ef83d4cf5b0af43,
+无单独对应文件,run.sh,,仅记录该版本的路径差异,仅保留在原版本,根脚本调用旧电路管线并传递阈值，当前没有等价总入口,保留基线引用，恢复电路流程时一并核对,,5dfce66fb4088ef8a53dd7f0d23d73f2f8248577,

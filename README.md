@@ -1,63 +1,27 @@
-# AHTI · 研究资源与图像分析（部分重构）
+# AHTI · 研究工程
 
-> **工程基线为 `codex/paper-clean`（`c65cfbb`）。** 当前 `codex/research-layout` 提供研究资源管理与独立图像分析，未保留完整工程的全部功能，不能用于端到端复现。
+本分支从 [research-layout · f0fcfb7](https://github.com/axzvte/ahti/tree/f0fcfb789bb11cba1c89be98a09f9e0598996f60) 继续整理。可独立运行图像分析、核对数据和查阅历史实验。完整的电路入口、硬件流程和 DCT 脚本仍在 [paper-clean · c65cfbb](https://github.com/axzvte/ahti/tree/c65cfbb1e81f2010490fb5056b5b24a7a9bf195e)，请保留该基线。
 
-## 版本范围
-
-| 内容 | 工程基线 | 当前分支 |
-| --- | --- | --- |
-| IP 库与应用库 | 与电路模块一起管理 | 分开保存，保留 9 个 IP、9 个应用和 10 份基准配置 |
-| 图像分析 | 独立模块 | 源码、测试、依赖分开存放 |
-| 数据集管理 | 使用外部目录 | 增加本地导入、图片与标注配对检查 |
-| 配置搜索、硬件生成与综合 | 保留原有代码 | 未迁移。配置搜索目录只含说明 |
-| DCT 实验 | 有实验脚本 | 两个目录都只含说明 |
-| 整体流程 | 未验证完整运行 | 缺少执行流程 |
-
-**本地数据注意事项**　当前分支忽略数据集目录，工程基线的忽略规则不同。切换分支不会自动清除本地图片或软链接。提交前用 `git status --short` 核对暂存内容，避免把本地数据或路径提交到公开仓库。
-
-## 目录
-
-| 目录 | 内容 |
+| 要做的事 | 入口 |
 | --- | --- |
-| [ip_library](ip_library/README.md) | 9 个 EvoApproxLib 加法器、C++ 接口、误差和面积记录 |
-| [benchmarks](benchmarks/README.md) | 9 个应用和 10 份基准配置 |
-| [datasets](datasets/README.md) | 本地目录、压缩包导入及图像与标注配对检查 |
-| [core](core/README.md) | 图像分析源码、依赖和测试。第二模块只预留目录 |
-| [experiments](experiments/README.md) | 两组 DCT 实验的说明与数据记录约定，无执行脚本 |
+| 查 94 个原文件的去向和 12 个新增项 | [逐文件对照表](docs/file_mapping.csv) · [迁移与验收](docs/migration_status.md) |
+| 查论文实验、批次和图表来源 | [实验目录](experiments/README.md) · [52 份历史报表](experiments/report_index.csv) |
+| 运行两次 RC、查看固定区域 | [图像模块](core/roi_selection/README.md) · [固定 ROI 实验](experiments/01_fixed_roi/README.md) |
+| 接入本机数据并检查划分 | [数据导入](datasets/README.md) · [样本与重叠](docs/dataset.md) |
+| 查看公共资源 | [9 个近似 IP](ip_library/README.md) · [9 个应用和 10 份配置](benchmarks/README.md) |
+| 配置环境、编译和测试 | [运行环境](docs/environment.md) · [分支与目录](docs/project_structure.md) |
 
-## 检查工程
+## 快速核对
 
-在仓库根目录使用 Python 3.10 或更高版本。以下三项只使用标准库，无需数据集。
+在完整 Git 克隆的根目录执行以下命令。需要 Python 3.10+ 和 Git，无需安装图像依赖或下载数据。
 
 ```bash
 python3 ip_library/check.py
 python3 benchmarks/check.py
-python3 datasets/test_manage.py
+python3 -m unittest discover -s datasets
+python3 tools/check_history.py
 ```
 
-图像模块的依赖单独存放。根目录的依赖清单只做汇总。
+**引用实验前请核对样本。** 历史五应用实验用的 200 张 PASCAL-S 图像全部参与了 ROI 统计。DCT 的 BSDS500 测试另有独立的 200 张图像。具体口径见[图像质量批次](experiments/02_image_quality/README.md)。
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-## 本机数据
-
-已有 PASCAL-S 时，图像模块可以识别此前的 `~/datasets/PASCAL-S` 目录。要在项目树中统一管理，可按[数据集说明](datasets/README.md)创建本地链接。原始图片、标注、临时文件和运行结果不提交到 Git。
-
-## 文件核对记录
-
-核对范围是工程基线 `c65cfbb` 和本次文档更新前的 `c3cc482`。本次仅修改文档，未改变文件数量。比较以 Git 跟踪的文件为准，不计本地数据和运行输出。
-
-| 口径 | 文件数 |
-| --- | ---: |
-| 基线文件总数 | 94 |
-| 有对应项且文件内容完全相同 | 29 |
-| 有对应项但内容不同，包含路径更新与文档改写 | 23 |
-| 没有单独对应项 | 42 |
-| 当前分支新增 | 12 |
-| 当前分支文件总数 | 64 |
-
-42 个没有单独对应项的文件包括电路目录下的 34 个文件、5 个 DCT 实验文件，以及根目录和图像模块的 3 个入口或依赖清单。依赖清单有合并，文件数量不能直接表示功能覆盖率。
+原始图片、标注、软链接、样本清单与运行输出保留在本地。不同分支的忽略规则有差异，建议分别使用工作目录。

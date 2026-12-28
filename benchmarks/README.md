@@ -15,3 +15,5 @@
 | 2×2 矩阵乘法 | [matmul2.c](matmul2/src/matmul2.c) | [matmul2.json](matmul2/configs/matmul2.json) |
 
 在仓库根目录执行 `python3 benchmarks/check.py` 可检查源码位置、函数名称和配置覆盖情况。此项检查不编译 C 文件。
+
+9 个内核已分别通过 [C11 目标文件编译](../docs/environment.md)。执行结果和硬件等价性尚未验证。

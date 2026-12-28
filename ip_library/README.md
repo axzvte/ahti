@@ -8,3 +8,5 @@
 | [licenses/](licenses/) | [EvoApproxLib](https://github.com/ehw-fit/evoapproxlib) 的 MIT 许可文本 |
 
 源码和 C++ 接口沿用原始文件。误差记录中的文件路径相对于 `ip_library/` 解析。运行 `python3 ip_library/check.py` 可检查目录和已有校验记录是否一致。面积与误差数值保留原有测量口径，没有重新测量。
+
+9 个 C 单元和 C++17 适配器均已[分别编译](../docs/environment.md)。独立编译未覆盖应用链接与综合。

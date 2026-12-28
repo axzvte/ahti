@@ -15,3 +15,5 @@
 ```bash
 python core/roi_selection/tests/test_fixed_region_visualization.py
 ```
+
+完整模块测试见[运行环境](../../docs/environment.md)。[固定 ROI 实验](../../experiments/01_fixed_roi/README.md)记录了运行命令、样本范围及图表来源。
