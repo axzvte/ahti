@@ -1,16 +1,16 @@
 # 电路分析与固定配置
 
-当前九个应用是 7×7 高斯、7×7 Sobel、复用 8×8 DCT、复用 9/7 DWT、7抽头FIR、8点FFT、16抽头FIR、3×3卷积与2×2矩阵乘法。它们使用同一个 C 编码器、误差传播器和基准优先选择器。新增应用参数、面积边界和单独运行命令见 [FIR与FFT](FIR_FFT.md)。
+当前九个应用是 7×7 高斯、7×7 Sobel、复用 8×8 DCT、复用 9/7 DWT、7抽头FIR、8点FFT、16抽头FIR、3×3卷积与2×2矩阵乘法。它们使用同一个 C 编码器、误差传播器和基准优先选择器。新增应用参数、面积边界和单独运行命令见 [FIR与FFT](../experiments/notes/FIR_FFT.md)。
 
-原RTL生成与DC流程的[精确／基准近似／植入后面积对照](AREA_COMPARISON.md)使用`bash run.sh area-compare`，默认覆盖九个应用，无需重跑图像处理。
+原RTL生成与DC流程的[精确／基准近似／植入后面积对照](../experiments/notes/AREA_COMPARISON.md)使用`bash run.sh area-compare`，默认覆盖九个应用，无需重跑图像处理。
 
 可选的开源 HLS 验证见 [Bambu FIR7 C→RTL](hls/bambu/README.md)：独立生成精确版/5TE版并对照 C 与 RTL，提供 DC 综合入口；不改变以下主流程。
 
-仅优化额外定位逻辑的 [FIR7 ROI 判断对照实验](FIR_ROI_EXPERIMENT.md)比较原判断、缩减比较位宽、无符号偏移以及两者结合，保留相同计数器、ROI 和算术核心，先验证等价再使用原 DC 流程综合。
+仅优化额外定位逻辑的 [FIR7 ROI 判断对照实验](../experiments/notes/FIR_ROI_EXPERIMENT.md)比较原判断、缩减比较位宽、无符号偏移以及两者结合，保留相同计数器、ROI 和算术核心，先验证等价再使用原 DC 流程综合。
 
-[FIR7 位置更新对照](FIR_POSITION_EXPERIMENT.md)使用同一入口的 `--suite position`，比较原二进制计数、二进制加边界标志、LFSR加边界标志，并拆分新增组合/时序面积。
+[FIR7 位置更新对照](../experiments/notes/FIR_POSITION_EXPERIMENT.md)使用同一入口的 `--suite position`，比较原二进制计数、二进制加边界标志、LFSR加边界标志，并拆分新增组合/时序面积。
 
-[其余八个应用的位置更新对照](POSITION_APPS_EXPERIMENT.md)使用 `hardware/scripts/position_experiment.py`，保留各应用像素/条带/块接收方式和调度，按相同三组实现验证整帧输出并汇总面积；也支持统一运行全部九个应用。
+[其余八个应用的位置更新对照](../experiments/notes/POSITION_APPS_EXPERIMENT.md)使用 `hardware/scripts/position_experiment.py`，保留各应用像素/条带/块接收方式和调度，按相同三组实现验证整帧输出并汇总面积；也支持统一运行全部九个应用。
 
 仅针对FIR7的[8位无符号外部IP迁移与面积对照](hls/bambu/ADD8U.md)包含1个精确、5个近似单元，保留其他应用及原12位库。
 
@@ -63,7 +63,7 @@ python circuit_processing/scripts/fixed_roi_pipeline.py roi-info \
 
 高斯、Sobel与FIR由外部供给窗口。DCT 复用一个一维前向核心，含行缓存、系数寄存器和 16 周期调度，逆变换用于软件验证。DWT 固定点提升核心包含正逆变换、块缓存和 1,152 周期调度。FFT是组合的8点正向核心，输入由外部打包为1×8条带，输出复数系数；精确逆变换仅用于图像评价。各应用的新增坐标计数、ROI判断和翻转控制均计入综合。完整运行步骤见根目录 README。
 
-FIR16、3×3卷积与2×2矩阵乘法见 [新基准应用](BENCHMARK_APPS.md)。矩阵乘法增加有符号整数动态乘法IR，需重新编译验证器；乘法保持精确，近似替换仍作用于加法组。矩阵输出按2×2块定位，整个块位于ROI时才翻转。新增应用的乘加节点数是综合前的算术图计数，常数优化和硬件复用之后的单元数与面积由DC给出。
+FIR16、3×3卷积与2×2矩阵乘法见 [新基准应用](../experiments/notes/BENCHMARK_APPS.md)。矩阵乘法增加有符号整数动态乘法IR，需重新编译验证器；乘法保持精确，近似替换仍作用于加法组。矩阵输出按2×2块定位，整个块位于ROI时才翻转。新增应用的乘加节点数是综合前的算术图计数，常数优化和硬件复用之后的单元数与面积由DC给出。
 
 五应用（DCT、FIR16、FFT8、矩阵乘法、卷积）的独立200图实验入口见 [五应用完整实验](experiments/five_apps/README.md)，统一输出近似单元使用、固定配置、PSNR、LFSR定位版本面积和效果图。
 

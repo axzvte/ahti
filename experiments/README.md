@@ -1,18 +1,25 @@
 # 论文实验
 
-新实验放在本目录下，每项实验使用一个独立子目录。原始数据和本机运行文件留在本地。论文中使用的汇总表、图和说明放在对应实验的 `report/` 目录。
+## 实验目录
 
-| 内容 | 位置 |
+| 实验 | 资料 |
 | --- | --- |
-| 固定区域相关的现有实现与测试 | [roi_selection](../roi_selection/) |
-| 现有电路实验 | [circuit_processing/experiments](../circuit_processing/experiments/) |
-| 已归档的 15 批历史结果 | [按批次查阅](archive/README.md) |
+| DCT 与 BSDS500 | [实验说明](dct_bsds500/README.md) |
+| DCT 近似基准 | [实验说明](dct_higher_approx/README.md) |
+| 显著性检测与固定区域 | [单次 RC](../roi_selection/README.md) · [两次 RC](../roi_selection/DUAL_RC.md) · [U²-Net 对照](../roi_selection/DUAL_U2NET.md) |
+| 早期电路实验 | [五应用](../circuit_processing/experiments/five_apps/README.md) · [独立面积评估](../circuit_processing/experiments/isolated_area/README.md) |
+| 历史报表 | [15 批共 52 份文件](archive/README.md) |
 
-原有程序仍使用原来的工作路径。归档目录只用于查阅，不作为新的运行输出目录。
+两项 DCT 实验共用一份[配置文件](../circuit_processing/configs/circuits/dct_higher_approx.json)。早期实验保留原路径，避免影响脚本和测试。归档只保存历史报表，新的运行结果请另建批次。
+
+## 专题说明
+
+- 应用说明包括 [FIR 与 FFT](notes/FIR_FFT.md)、[FIR16、卷积与矩阵乘法](notes/BENCHMARK_APPS.md)。
+- 面积对照包括 [总体比较](notes/AREA_COMPARISON.md)、[FIR7 区域判断](notes/FIR_ROI_EXPERIMENT.md)、[FIR7 位置更新](notes/FIR_POSITION_EXPERIMENT.md) 和 [其他应用的位置更新](notes/POSITION_APPS_EXPERIMENT.md)。
 
 ## 新实验的目录约定
 
-以 `01_saliency/` 为例。编号用于排序，目录名说明实验主题。
+每个实验在 `experiments/` 下使用单独的子目录。以下路径均相对于该子目录。
 
 | 相对路径 | 内容 | 版本控制 |
 | --- | --- | --- |

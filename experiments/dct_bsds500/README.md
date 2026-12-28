@@ -9,7 +9,7 @@
 以下路径已经在本机检查存在。每一步成功结束后再进行下一步。不要把 `DCT_RUN` 改成以前实验的目录。
 
 ```bash
-cd /home/axzvte/projects/ahti
+cd "$HOME/projects/ahti"
 source .venv/bin/activate
 
 export ROI_RUN="$PWD/roi_selection/results/union_rc_20261111_154354"
@@ -65,7 +65,7 @@ bash experiments/dct_bsds500/run.sh dc
 ## 重开终端后继续
 
 ```bash
-cd /home/axzvte/projects/ahti
+cd "$HOME/projects/ahti"
 source .venv/bin/activate
 export DCT_RUN="$(cat experiments/dct_bsds500/last_run.txt)"
 bash experiments/dct_bsds500/run.sh verify
