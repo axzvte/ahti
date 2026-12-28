@@ -1,5 +1,11 @@
 # 历史结果索引
 
+## 历史配置
+
+[accepted_hardware.json](accepted_hardware.json) 原存放在 `circuit_processing/configs/`。这是早期核对记录，保留原始内容，单独存放，不计入下方 52 份报表。
+
+## 历史报表
+
 这里收录的是 [原提交 f715d96](https://github.com/axzvte/ahti/tree/f715d96a352cd8cc6bd4d13e78b5506ec41b3f8a/circuit_processing/results) 中已跟踪的 52 份结果文件。日期表示归档所依据的提交日期。每个批次保留原目录名和层级，文件内容未改动。
 
 | 原批次 | 逐图 CSV | 汇总 JSON | Excel | 面积 CSV |
@@ -20,4 +26,4 @@
 | [position_apps](2026-12-25/position_apps/) | 0 | 0 | 0 | 1 |
 | [run_20261111_155442](2026-12-25/run_20261111_155442/) | 2 | 2 | 2 | 0 |
 
-原路径 `circuit_processing/results/<批次>/<相对路径>` 对应 `experiments/archive/2026-12-25/<批次>/<相对路径>`。旧文件中的路径保留原样，便于核对当时的记录。归档只包含已提交的报表，缺少完整运行目录中的中间文件。引用历史结果时请注明批次和文件名。
+原路径 `circuit_processing/results/<批次>/<相对路径>` 对应 `experiments/archive/2026-12-25/<批次>/<相对路径>`。旧文件中的路径保留原样，便于核对当时的记录。各报表批次只包含已提交的报表，缺少完整运行目录中的中间文件。引用历史结果时请注明批次和文件名。

@@ -1,3 +1,2 @@
-numpy
-Pillow
+-r ../requirements-common.txt
 pycparser==2.23

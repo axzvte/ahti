@@ -12,7 +12,7 @@
 
 [其余八个应用的位置更新对照](../experiments/notes/POSITION_APPS_EXPERIMENT.md)使用 `hardware/scripts/position_experiment.py`，保留各应用像素/条带/块接收方式和调度，按相同三组实现验证整帧输出并汇总面积；也支持统一运行全部九个应用。
 
-仅针对FIR7的[8位无符号外部IP迁移与面积对照](hls/bambu/ADD8U.md)包含1个精确、5个近似单元，保留其他应用及原12位库。
+仅针对FIR7的[8位无符号外部IP迁移与面积对照](../experiments/notes/ADD8U.md)包含1个精确、5个近似单元，保留其他应用及原12位库。
 
 C 内核通过 AST 编码成有类型的标量 SSA 图。`id` 对应展开运算实例，`unit_node` 对应可复用的加法器组。图片用于后续验证。
 
@@ -24,7 +24,7 @@ C 内核通过 AST 编码成有类型的标量 SSA 图。`id` 对应展开运算
 
 | 文件 | 职责 |
 |---|---|
-| `configs/circuits/*.json` | 当前九个 C 接口与原基准 |
+| `configs/circuits/*.json` | 9 个应用的 10 份配置，其中 DCT 有两份 |
 | `kernels/*.c` | 九个算术内核 |
 | `scripts/c_kernel_encoder.py` | AST 展开与节点连接 |
 | `scripts/circuit_sources.py` | 加载 C 接口或 IR |

@@ -10,6 +10,8 @@
 
 新增实验放在 `experiments/<实验名>/`。现有程序的工作目录保持不变，历史结果按原始批次归档。数据集、权重、综合工具和工艺库由本地环境提供。
 
+`requirements-common.txt` 统一维护两个模块共有的 Python 依赖。各模块仍保留原来的依赖清单入口。`roi_selection/` 下的可选清单只用于对应实验。
+
 ## 1. 安装与编译
 
 在 WSL Ubuntu 中进入本目录。需要 Python 3.10 或更新版本、C/C++ 编译器、CMake 和 OpenCV 开发库。
@@ -109,7 +111,7 @@ bash run.sh prepare
 | DCT | 第 8 组 5QC → 5L8 |
 | DWT | 第 64 组 5QC → 5L8 |
 
-`configs/accepted_hardware.json` 是清理前已确认配置的简短核对记录。每次运行从当前 ROI 和 C 内核重新分析，生成新的冻结文件。
+清理前的[配置核对记录](experiments/archive/accepted_hardware.json)已归入历史资料。每次运行从当前 ROI 和 C 内核重新分析，生成新的冻结文件。
 
 ## 4. 验证图片和 PSNR
 

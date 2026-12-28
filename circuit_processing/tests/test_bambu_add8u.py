@@ -5,7 +5,6 @@ reports must never be used as synthesis measurements.
 """
 import csv
 import importlib.util
-import json
 import os
 from pathlib import Path
 import shlex

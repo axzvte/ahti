@@ -27,3 +27,13 @@ Thumbs.db
 
 # Local experiment state
 /experiments/dct_bsds500/**/last_run.txt
+
+# Local test and build outputs
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+**/CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
