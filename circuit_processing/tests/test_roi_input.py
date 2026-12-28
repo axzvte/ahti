@@ -12,12 +12,11 @@ from roi_input import load_roi_rectangle
 
 
 class RoiInputTests(unittest.TestCase):
-    def write_fixture(self, root, legacy=False):
-        protocol = (dict(status='completed', feature='rc', coordinate_mode='stretch', grid=320, count=850)
-                    if legacy else dict(status='completed', experiment='dual_rc_comparison',
-                                        coordinate_mode='stretch', parameters=dict(
-                                            grid=320, image_ids=list(range(1, 851)))))
-        method = 'union' if legacy else 'dual_rc'
+    def write_fixture(self, root):
+        protocol = dict(status='completed', experiment='dual_rc_comparison',
+                        coordinate_mode='stretch', parameters=dict(
+                            grid=320, image_ids=list(range(1, 851))))
+        method = 'dual_rc'
         (root / 'protocol.json').write_text(json.dumps(protocol))
         counts = np.zeros((320, 320), np.uint32)
         # Two disconnected pixels at 90%, plus an 85% pixel outside their box.
@@ -46,12 +45,6 @@ class RoiInputTests(unittest.TestCase):
             self.assertAlmostEqual(result['rectangle_area_fraction'], 3481 / 102400)
             self.assertEqual(set(result['sha256']), {'protocol.json', 'rectangles.json', 'frequencies/dual_rc_count.npy'})
             self.assertEqual(load_roi_rectangle(root, 85)['bbox_half_open'], [106, 124, 188, 199])
-
-    def test_legacy_union_remains_accepted(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_fixture(root, legacy=True)
-            self.assertEqual(load_roi_rectangle(root, 90)['method'], 'union')
 
     def test_wrong_or_duplicate_method_and_stale_rectangle_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

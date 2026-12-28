@@ -1,3 +1,0 @@
--r requirements-u2net.txt
--r requirements-rc.txt
-opencv-python-headless>=4.8,<5

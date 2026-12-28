@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Visualize frequency thresholds of an existing two-pass U2-Net or RC run.
+"""Visualize frequency thresholds of an existing two-pass RC run.
 
 Reads saved integer counts; no model, weights, GT or fixation files are needed.
 """
@@ -16,10 +16,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from mask_utils import heatmap, overlay, write_csv, write_json
 from roi_evaluation import rectangle_mask
 
-METHOD = "dual_u2net"
+METHOD = "dual_rc"
 EXPERIMENTS = {
-    "dual_u2net_comparison": ("dual_u2net", "Two-pass U2-Net union", "两次 U²-Net 并集"),
-    "dual_rc_comparison": ("dual_rc", "Two-pass RC union", "两次 RC 并集"),
+    "dual_rc_comparison": ("dual_rc", "Two-pass RC union"),
 }
 BLUE = (37, 99, 235)
 RED = (220, 38, 38)
@@ -122,12 +121,12 @@ def sheet(tiles, columns, title, legend):
     return canvas
 
 
-def write_index(output, rows, image_ids, images, method_title="两次 U²-Net 并集"):
+def write_index(output, rows, image_ids, images):
     """A local HTML viewer with a threshold slider; all assets stay relative."""
     payload = json.dumps(dict(rows=rows, ids=image_ids), ensure_ascii=True)
     page = '''<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>两次 U²-Net 并集：固定区域对比</title>
+<title>两次 RC 并集：固定区域对比</title>
 <style>
 body{font:16px system-ui,sans-serif;max-width:1400px;margin:24px auto;padding:0 20px;color:#1f2937}
 label{margin-right:20px}input{width:240px}select{font:inherit}
@@ -136,7 +135,7 @@ label{margin-right:20px}input{width:240px}select{font:inherit}
 .overview{max-width:100%;height:auto;border:1px solid #ddd}figcaption{margin:10px 0}
 #stats{line-height:1.8}a{color:#1d4ed8}
 </style>
-<h1>两次 U²-Net 并集：不同频率阈值下的固定区域</h1>
+<h1>两次 RC 并集：不同频率阈值下的固定区域</h1>
 <p>共 IMAGES 张图像；逐图取并集后统计检出频率。蓝色为达到阈值的像素，红色为其外接矩形。</p>
 <label>频率阈值 <input id="threshold" type="range" min="0" value="0"><b id="percent"></b></label>
 <label id="imageLabel">示例图像 <select id="imageId"></select></label>
@@ -168,7 +167,6 @@ function update(){const r=data.rows[Number(slider.value)],p=String(r.frequency_p
     byId('original').src=folder+'/original.png';byId('overlay').src=folder+'/'+p+'.png';}}
 slider.addEventListener('input',update);select.addEventListener('change',update);update();
 </script></html>'''
-    page = page.replace("两次 U²-Net 并集", method_title)
     page = page.replace("IMAGES", str(images)).replace("PAYLOAD", payload)
     (output / "index.html").write_text(page, encoding="utf-8")
 
@@ -179,8 +177,8 @@ def run(args):
     protocol = json.loads(protocol_path.read_text(encoding="utf-8"))
     if (protocol.get("experiment") not in EXPERIMENTS or
             protocol.get("status") != "completed" or protocol.get("coordinate_mode") != "stretch"):
-        raise ValueError("Expected a completed two-pass U2-Net or RC run with stretch coordinates")
-    method, title, method_title = EXPERIMENTS[protocol["experiment"]]
+        raise ValueError("Expected a completed two-pass RC run with stretch coordinates")
+    method, title = EXPERIMENTS[protocol["experiment"]]
     params = protocol["parameters"]
     ids, grid = params["image_ids"], params["grid"]
     if (not ids or any(type(n) is not int or n < 1 for n in ids) or
@@ -242,7 +240,7 @@ def run(args):
         print(f"Rendered example {image_id}", flush=True)
     write_json(output / "rectangles.json", rows)
     write_csv(output / "rectangles.csv", [{**r, "bbox_half_open": json.dumps(r["bbox_half_open"])} for r in rows])
-    write_index(output, rows, example_ids, len(ids), method_title)
+    write_index(output, rows, example_ids, len(ids))
     write_json(output / "manifest.json", dict(
         schema=1, method=method, source_result=str(result), images=len(ids), grid=grid,
         thresholds=percentages, example_image_ids=example_ids, data=str(data),
@@ -256,7 +254,7 @@ def run(args):
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--result", type=Path, required=True, help="Completed dual_u2net_experiment.py or dual_rc_experiment.py output")
+    parser.add_argument("--result", type=Path, required=True, help="Completed dual_rc_experiment.py output")
     parser.add_argument("--data", type=Path, help="PASCAL-S root; defaults to the saved protocol path")
     parser.add_argument("--output", type=Path, help="New directory; defaults to RESULT/fixed_region_visualization")
     parser.add_argument("--thresholds", type=int, nargs="+", help="Frequency percentages 1..100; default: saved experiment thresholds")

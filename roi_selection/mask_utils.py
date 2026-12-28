@@ -1,4 +1,4 @@
-"""Helpers for U2-Net + RC masks, stretch coordinates and frequency output."""
+"""Helpers for RC masks, stretch coordinates and frequency output."""
 from __future__ import annotations
 import csv
 import json

@@ -1,4 +1,4 @@
-"""Read a validated fixed rectangle from legacy union or two-pass RC output."""
+"""Read a validated fixed rectangle from two-pass RC output."""
 from __future__ import annotations
 
 import hashlib
@@ -12,8 +12,7 @@ def load_roi_rectangle(run, threshold):
     """Read the original statistics directory, never a visualization directory.
 
     Two-pass RC requires its saved integer counts so stale coordinates cannot be
-    silently used as a different threshold. Legacy unions retain support for
-    archived protocol/rectangle-only results, recording that counts were absent.
+    silently used as a different threshold.
     """
     if type(threshold) is not int or not 1 <= threshold <= 100:
         raise ValueError('ROI frequency threshold must be an integer in 1..100')
@@ -34,13 +33,8 @@ def load_roi_rectangle(run, threshold):
                 or len(set(ids)) != len(ids)):
             raise ValueError('Invalid image IDs in the two-pass RC protocol')
         method, images = 'dual_rc', len(ids)
-        require_counts = True
-    elif experiment is None and protocol.get('feature') == 'rc':
-        grid, images = protocol.get('grid'), protocol.get('count')
-        method, experiment = 'union', 'legacy_u2net_rc_union'
-        require_counts = False
     else:
-        raise ValueError('Expected a legacy RC union or dual_rc_comparison ROI run')
+        raise ValueError('Expected a dual_rc_comparison ROI run')
     if type(grid) is not int or grid != 320:
         raise ValueError('The circuit pipeline requires a 320x320 ROI grid')
     if type(images) is not int or images < 1:
@@ -76,7 +70,7 @@ def load_roi_rectangle(run, threshold):
             raise ValueError('ROI rectangle/threshold differs from the saved integer counts')
         selected = int(region.sum())
         paths.append(count_path)
-    elif require_counts:
+    else:
         raise ValueError(f'Two-pass RC needs its original integer counts: {count_path}')
     if selected is not None and (type(selected) is not int or not 0 < selected <= grid**2):
         raise ValueError('Invalid high-frequency selected pixel count')

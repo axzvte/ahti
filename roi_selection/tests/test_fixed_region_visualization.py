@@ -1,4 +1,4 @@
-"""Validate rethresholding completed runs without invoking U2-Net."""
+"""Validate rethresholding completed runs using saved RC counts."""
 import contextlib
 import hashlib
 import io
@@ -23,8 +23,8 @@ class FixedRegionTests(unittest.TestCase):
         # 80%: two disconnected points; 85%: one; 90%: empty.
         counts = np.zeros((4, 4), np.uint32)
         counts[1, 1], counts[2, 3] = 723, 680
-        np.save(result / "frequencies/dual_u2net_count.npy", counts)
-        protocol = dict(status="completed", experiment="dual_u2net_comparison",
+        np.save(result / "frequencies/dual_rc_count.npy", counts)
+        protocol = dict(status="completed", experiment="dual_rc_comparison",
                         coordinate_mode="stretch", parameters=dict(
                             image_ids=list(range(1, 851)), grid=4, data="/missing/old/path"))
         (result / "protocol.json").write_text(json.dumps(protocol), encoding="utf-8")
@@ -76,7 +76,7 @@ class FixedRegionTests(unittest.TestCase):
             for path, digest in before.items():
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
             manifest = json.loads((output / "manifest.json").read_text())
-            self.assertEqual(manifest["method"], "dual_u2net")
+            self.assertEqual(manifest["method"], "dual_rc")
             self.assertEqual(manifest["images"], 850)
             self.assertEqual(manifest["example_image_ids"], [1])
             with self.assertRaisesRegex(ValueError, "already exists"):
@@ -101,7 +101,7 @@ class FixedRegionTests(unittest.TestCase):
                 run(args)
             protocol["status"] = "completed"
             path.write_text(json.dumps(protocol))
-            np.save(result / "frequencies/dual_u2net_count.npy", np.full((4, 4), 851, np.uint32))
+            np.save(result / "frequencies/dual_rc_count.npy", np.full((4, 4), 851, np.uint32))
             with self.assertRaisesRegex(ValueError, "counts"):
                 run(args)
             self.assertFalse((result / "fixed_region_visualization").exists())

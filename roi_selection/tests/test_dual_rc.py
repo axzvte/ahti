@@ -157,7 +157,6 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(manifest['method'], 'dual_rc')
             page = (view / 'index.html').read_text()
             self.assertIn('两次 RC 并集', page)
-            self.assertNotIn('U²-Net', page)
             self.assertEqual(hashlib.sha256((images / '1.jpg').read_bytes()).hexdigest(), source_hash)
 
 
