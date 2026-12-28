@@ -19,11 +19,14 @@
 
 ## 目录
 
+论文实验统一从 [experiments](experiments/README.md) 查阅。此前已提交的 52 份结果见[历史结果索引](experiments/archive/README.md)。原有脚本的运行路径保持不变。
+
 ```text
-approx_attack_validation_clean/
+ahti/
 ├── README.md
 ├── run.sh
 ├── requirements.txt
+├── experiments/                   论文实验与历史结果归档
 ├── roi_selection/
 │   ├── batch_infer_u2net.py
 │   ├── union_frequency_rectangles.py

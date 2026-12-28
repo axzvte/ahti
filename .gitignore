@@ -7,3 +7,20 @@
 *.pt
 *.tar.gz
 *:Zone.Identifier
+
+# Local settings, credentials and Git backups
+.vscode/
+.env
+.env.*
+!.env.example
+*.bundle
+
+# Python tooling and editor artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.swp
+*~
+.DS_Store
+Thumbs.db
